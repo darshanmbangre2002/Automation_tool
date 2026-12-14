@@ -107,6 +107,25 @@ def context(browser: Browser, request: pytest.FixtureRequest) -> Iterator[Browse
 @pytest.fixture()
 def page(context: BrowserContext) -> Iterator[Page]:
     pg = context.new_page()
+    server_errors: list[str] = []
+    console_errors: list[str] = []
+    setattr(pg, "_autotestai_server_errors", server_errors)
+    setattr(pg, "_autotestai_console_errors", console_errors)
+
+    def _on_response(response: Any) -> None:
+        if response.status >= 500:
+            server_errors.append(f"{{response.status}} {{response.url}}")
+
+    def _on_console(msg: Any) -> None:
+        if msg.type == "error":
+            console_errors.append(msg.text)
+
+    def _on_pageerror(err: Any) -> None:
+        console_errors.append(str(err))
+
+    pg.on("response", _on_response)
+    pg.on("console", _on_console)
+    pg.on("pageerror", _on_pageerror)
     try:
         yield pg
     finally:
@@ -170,6 +189,50 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[object]):
             "from playwright.sync_api import Page, expect",
             "",
             "",
+            "def _assert_inline_validation(page: Page, target_xpath: str) -> None:",
+            '    """Assert visible inline validation feedback near target_xpath or native invalidity."""',
+            "    locator = page.locator(target_xpath).first",
+            "    result = locator.evaluate(",
+            '        r"""(el) => {',
+            "            const isVisible = (node) => {",
+            "                if (!node) return false;",
+            "                const style = window.getComputedStyle(node);",
+            "                if (style.display === 'none' || style.visibility === 'hidden') return false;",
+            "                return node.offsetWidth > 0 || node.offsetHeight > 0 || node.getClientRects().length > 0;",
+            "            };",
+            "            const nativeInvalid = typeof el.checkValidity === 'function' && !el.checkValidity();",
+            "            const validationMsg = (el.validationMessage || '').trim();",
+            "            const ariaInvalid = el.getAttribute('aria-invalid') === 'true';",
+            "            const ids = [el.getAttribute('aria-errormessage'), el.getAttribute('aria-describedby')].filter(Boolean);",
+            "            for (const rawId of ids) {",
+            "                for (const id of rawId.split(/\\s+/)) {",
+            "                    const ref = document.getElementById(id);",
+            "                    if (ref && isVisible(ref) && ref.textContent.trim().length > 0) {",
+            "                        return { ok: true, reason: ref.textContent.trim() };",
+            "                    }",
+            "                }",
+            "            }",
+            "            const container = el.closest('.form-group, .field, .input-group, .form-field, form, div, td, li') || el.parentElement;",
+            "            if (container) {",
+            "                const errSelector = '[role=\"alert\"], .error, .error-message, .invalid-feedback, .field-error, .help-block, .validation-error, [data-error]';",
+            "                for (const errEl of container.querySelectorAll(errSelector)) {",
+            "                    if (errEl !== el && isVisible(errEl) && errEl.textContent.trim().length > 0) {",
+            "                        return { ok: true, reason: errEl.textContent.trim() };",
+            "                    }",
+            "                }",
+            "            }",
+            "            if (nativeInvalid && validationMsg.length > 0) {",
+            "                return { ok: true, reason: validationMsg };",
+            "            }",
+            "            if (ariaInvalid) {",
+            "                return { ok: true, reason: 'aria-invalid=true' };",
+            "            }",
+            "            return { ok: false, reason: 'No inline validation message or invalid field state detected.' };",
+            '        }"""',
+            "    )",
+            '    assert result["ok"], result["reason"]',
+            "",
+            "",
         ]
 
         for tc in self.test_cases:
@@ -215,11 +278,15 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[object]):
 
                 code_lines.append("    page.wait_for_timeout(500)")
 
-            # Generate Assertions
+            # Generate Assertions (skip vacuous empty checks)
             for assertion in assertions:
                 assert_type = assertion.get("type")
-                val = assertion.get("value", "").replace('"', '\\"')
+                raw_val = str(assertion.get("value", ""))
+                val = raw_val.replace('"', '\\"')
                 assert_desc = assertion.get("description", "")
+
+                if assert_type in ("url_contains", "text_visible") and not raw_val.strip():
+                    continue
 
                 code_lines.append(f"    # Assert: {assert_desc}")
                 if assert_type == "url_contains":
@@ -237,6 +304,22 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[object]):
                 elif assert_type == "element_hidden":
                     code_lines.append(
                         f'    expect(page.locator("{val}").first).to_be_hidden(timeout=5000)'
+                    )
+                elif assert_type == "inline_validation":
+                    code_lines.append(f'    _assert_inline_validation(page, "{val}")')
+                elif assert_type == "no_5xx":
+                    code_lines.append(
+                        '    server_errors = getattr(page, "_autotestai_server_errors", [])'
+                    )
+                    code_lines.append(
+                        '    assert not server_errors, f"HTTP 5xx responses detected: {server_errors}"'
+                    )
+                elif assert_type == "no_console_errors":
+                    code_lines.append(
+                        '    console_errors = getattr(page, "_autotestai_console_errors", [])'
+                    )
+                    code_lines.append(
+                        '    assert not console_errors, f"Console errors detected: {console_errors}"'
                     )
 
             code_lines.append("")
