@@ -93,13 +93,9 @@ class SiteMapper:
             queue: list[tuple[str, int]] = [(self.start_url, 0)]
             self.visited.add(self.start_url)
 
-            while queue and len(self.visited) <= self.max_pages:
+            while queue and len(self.discovered_urls) < self.max_pages:
                 current_url, depth = queue.pop(0)
                 logger.info("Crawling: %s at depth %s", current_url, depth)
-
-                if depth >= self.max_depth:
-                    self.discovered_urls.append(current_url)
-                    continue
 
                 try:
                     await page.goto(
@@ -126,19 +122,21 @@ class SiteMapper:
                         "elements": page_data.get("elements", []),
                     }
 
-                    hrefs = await page.eval_on_selector_all(
-                        "a", "elements => elements.map(el => el.href)"
-                    )
+                    # Depth limits link-following only; every visited page above is analyzed.
+                    if depth < self.max_depth:
+                        hrefs = await page.eval_on_selector_all(
+                            "a", "elements => elements.map(el => el.href)"
+                        )
 
-                    for href in hrefs:
-                        full_url = urljoin(final_url, href).split("#")[0]
-                        if (
-                            self._is_same_domain(full_url)
-                            and full_url not in self.visited
-                            and len(self.visited) < self.max_pages
-                        ):
-                            self.visited.add(full_url)
-                            queue.append((full_url, depth + 1))
+                        for href in hrefs:
+                            full_url = urljoin(final_url, href).split("#")[0]
+                            if (
+                                self._is_same_domain(full_url)
+                                and full_url not in self.visited
+                                and len(self.visited) < self.max_pages
+                            ):
+                                self.visited.add(full_url)
+                                queue.append((full_url, depth + 1))
                 except (PlaywrightError, ValueError) as exc:
                     logger.warning("Failed to crawl %s: %s", current_url, exc)
                     if current_url not in self.discovered_urls:
