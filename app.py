@@ -20,6 +20,8 @@ from config.settings import (
     OUTPUT_DIR,
     PORT,
     REPORTS_DIR,
+    RUNS_DIR,
+    create_run_paths,
 )
 from crawler.page_analyzer import PageAnalyzer
 from crawler.site_mapper import SiteMapper
@@ -45,6 +47,7 @@ app.mount("/output", StaticFiles(directory=OUTPUT_DIR), name="output")
 execution_state: dict[str, Any] = {
     "status": "idle",          # idle, running, completed, error
     "current_step": "idle",    # crawl, elements, ai, codegen, test
+    "run_id": "",
     "logs": [],
     "page_map": {},
     "testcases": [],
@@ -101,8 +104,11 @@ def start_run(payload: RunPayload, background_tasks: BackgroundTasks):
             raise HTTPException(status_code=400, detail="An execution run is already in progress.")
         
         # Reset state variables
+        run_paths = create_run_paths()
+        run_paths.ensure_dirs()
         execution_state["status"] = "running"
         execution_state["current_step"] = "crawl"
+        execution_state["run_id"] = run_paths.run_id
         execution_state["logs"] = []
         execution_state["page_map"] = {}
         execution_state["testcases"] = []
@@ -112,47 +118,68 @@ def start_run(payload: RunPayload, background_tasks: BackgroundTasks):
         execution_state["target_url"] = payload.url
 
     # Start the worker thread
-    background_tasks.add_task(run_autonomous_pipeline, payload)
-    return {"status": "ok", "message": "Autonomous run started."}
+    background_tasks.add_task(run_autonomous_pipeline, payload, run_paths.run_id)
+    return {
+        "status": "ok",
+        "message": "Autonomous run started.",
+        "run_id": run_paths.run_id,
+    }
+
+
+def _resolve_report_path(filename: str, run_id: str | None = None) -> Path:
+    active_run_id = run_id
+    if not active_run_id:
+        with state_lock:
+            active_run_id = str(execution_state.get("run_id") or "")
+    if active_run_id:
+        candidate = Path(RUNS_DIR) / active_run_id / "reports" / filename
+        if candidate.exists():
+            return candidate
+    return Path(REPORTS_DIR) / filename
+
 
 @app.get("/download/excel")
-def download_excel():
+def download_excel(run_id: str | None = None):
     """
     Downloads the Excel summary report.
     """
-    excel_path = Path(REPORTS_DIR) / "ExecutionReport.xlsx"
+    excel_path = _resolve_report_path("ExecutionReport.xlsx", run_id=run_id)
     if not excel_path.exists():
         raise HTTPException(status_code=404, detail="Excel report not yet generated.")
     return FileResponse(excel_path, filename="ExecutionReport.xlsx", media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
+
 @app.get("/download/pdf")
-def download_pdf():
+def download_pdf(run_id: str | None = None):
     """
     Downloads the PDF execution report.
     """
-    pdf_path = Path(REPORTS_DIR) / "ExecutionReport.pdf"
+    pdf_path = _resolve_report_path("ExecutionReport.pdf", run_id=run_id)
     if not pdf_path.exists():
         raise HTTPException(status_code=404, detail="PDF report not yet generated.")
     return FileResponse(pdf_path, filename="ExecutionReport.pdf", media_type="application/pdf")
 
 
-def run_autonomous_pipeline(payload: RunPayload):
+def run_autonomous_pipeline(payload: RunPayload, run_id: str | None = None):
     """
     Autonomous pipeline thread worker.
     """
-    append_log(f"Initializing AutoTestAI pipeline for: {payload.url}")
+    run_paths = create_run_paths(run_id=run_id)
+    run_paths.ensure_dirs()
+    append_log(f"Initializing AutoTestAI pipeline ({run_paths.run_id}) for: {payload.url}")
 
     try:
         # STEP 1: Crawling target URLs
         append_log("--- STEP 1: Starting Site Crawl ---")
         with state_lock:
             execution_state["current_step"] = "crawl"
-            
+
         site_mapper = SiteMapper(
             start_url=payload.url,
             max_depth=payload.crawl_depth,
             max_pages=payload.max_pages,
             login_info=payload.login_info,
+            storage_state_path=run_paths.storage_state_path,
         )
         # Run async crawler within helper event loop
         loop = asyncio_get_or_create_loop()
@@ -207,14 +234,18 @@ def run_autonomous_pipeline(payload: RunPayload):
         codegen = PlaywrightGenerator(
             test_cases=test_cases,
             output_file_name="test_generated_suite.py",
+            run_id=run_paths.run_id,
+            output_dir=run_paths.tests_dir,
+            screenshots_dir=run_paths.screenshots_dir,
+            traces_dir=run_paths.traces_dir,
             storage_state_path=storage_state_path,
         )
         test_file_path = codegen.generate_code()
-        
+
         # Read the generated code into memory
         with open(test_file_path, encoding="utf-8") as f:
             code_content = f.read()
-            
+
         with state_lock:
             execution_state["code"] = code_content
         append_log(f"Code generator compiled tests. Output saved to: {test_file_path}")
@@ -225,9 +256,15 @@ def run_autonomous_pipeline(payload: RunPayload):
             execution_state["current_step"] = "test"
 
         # Check if pytest runs in parallel (we use standard execution or parallel if pytest-xdist is ready)
-        runner = TestRunner(test_file_path=test_file_path, parallel=True)
+        runner = TestRunner(
+            test_file_path=test_file_path,
+            parallel=True,
+            run_id=run_paths.run_id,
+            reports_dir=run_paths.reports_dir,
+            screenshots_dir=run_paths.screenshots_dir,
+        )
         results = runner.run_tests()
-        
+
         with state_lock:
             execution_state["results"] = results
         append_log(f"Test Suite completed. Executed {len(results)} test cases.")
@@ -236,12 +273,21 @@ def run_autonomous_pipeline(payload: RunPayload):
 
         # STEP 6: Generate reports (Excel, PDF)
         append_log("--- STEP 6: Generating Downloadable Summaries ---")
-        
-        excel_gen = ExcelReportGenerator(results=results, target_url=payload.url)
+
+        excel_gen = ExcelReportGenerator(
+            results=results,
+            target_url=payload.url,
+            reports_dir=run_paths.reports_dir,
+        )
         excel_file = excel_gen.generate()
         append_log(f"Excel report successfully generated: {excel_file}")
 
-        pdf_gen = PDFReportGenerator(results=results, target_url=payload.url)
+        pdf_gen = PDFReportGenerator(
+            results=results,
+            target_url=payload.url,
+            reports_dir=run_paths.reports_dir,
+            screenshots_dir=run_paths.screenshots_dir,
+        )
         pdf_file = pdf_gen.generate()
         append_log(f"PDF report successfully generated: {pdf_file}")
 

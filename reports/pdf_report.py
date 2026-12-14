@@ -1,9 +1,10 @@
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from fpdf import FPDF
 
-from config.settings import BASE_DIR, REPORTS_DIR
+from config.settings import OUTPUT_DIR, REPORTS_DIR, SCREENSHOTS_DIR
 
 
 def clean_latin1(text):
@@ -38,17 +39,26 @@ class AutonomousPDFReport(FPDF):
         self.cell(0, 10, f"Page {self.page_no()}/{{nb}}", align="C")
 
 class PDFReportGenerator:
-    def __init__(self, results, target_url):
+    def __init__(
+        self,
+        results: list[dict[str, Any]],
+        target_url: str,
+        reports_dir: Path | str | None = None,
+        screenshots_dir: Path | str | None = None,
+    ) -> None:
         self.results = results
         self.target_url = target_url
-        self.output_path = Path(REPORTS_DIR) / "ExecutionReport.pdf"
+        self.reports_dir = Path(reports_dir) if reports_dir else Path(REPORTS_DIR)
+        self.screenshots_dir = (
+            Path(screenshots_dir) if screenshots_dir else Path(SCREENSHOTS_DIR)
+        )
+        self.output_path = self.reports_dir / "ExecutionReport.pdf"
 
-    def generate(self):
+    def generate(self) -> str:
         """
         Creates the PDF report.
         """
-        # Ensure reports directory exists
-        REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+        self.reports_dir.mkdir(parents=True, exist_ok=True)
 
         pdf = AutonomousPDFReport(orientation="P", unit="mm", format="A4")
         pdf.alias_nb_pages()
@@ -141,6 +151,9 @@ class PDFReportGenerator:
             if status == "Pass":
                 pdf.set_text_color(46, 139, 87) # green
                 pdf.set_font("Helvetica", "B", 9)
+            elif status == "Skipped":
+                pdf.set_text_color(180, 120, 20) # amber
+                pdf.set_font("Helvetica", "B", 9)
             else:
                 pdf.set_text_color(205, 92, 92) # red
                 pdf.set_font("Helvetica", "B", 9)
@@ -179,9 +192,9 @@ class PDFReportGenerator:
 
                     # Embed screenshot
                     if r["screenshot"]:
-                        # screenshot path is relative in results: screenshots/TC001.png
-                        # resolve to absolute path
-                        ss_abs_path = Path(BASE_DIR) / "output" / r["screenshot"]
+                        ss_abs_path = Path(OUTPUT_DIR) / r["screenshot"]
+                        if not ss_abs_path.exists():
+                            ss_abs_path = self.screenshots_dir / Path(r["screenshot"]).name
                         if ss_abs_path.exists():
                             try:
                                 # We scale the image to fit the page nicely (e.g. width=130mm, height=75mm)

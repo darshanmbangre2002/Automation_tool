@@ -1,5 +1,6 @@
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -9,17 +10,22 @@ from config.settings import REPORTS_DIR
 
 
 class ExcelReportGenerator:
-    def __init__(self, results, target_url):
+    def __init__(
+        self,
+        results: list[dict[str, Any]],
+        target_url: str,
+        reports_dir: Path | str | None = None,
+    ) -> None:
         self.results = results
         self.target_url = target_url
-        self.output_path = Path(REPORTS_DIR) / "ExecutionReport.xlsx"
+        self.reports_dir = Path(reports_dir) if reports_dir else Path(REPORTS_DIR)
+        self.output_path = self.reports_dir / "ExecutionReport.xlsx"
 
-    def generate(self):
+    def generate(self) -> str:
         """
         Generates a beautifully styled Excel execution report.
         """
-        # Ensure reports directory exists
-        REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+        self.reports_dir.mkdir(parents=True, exist_ok=True)
 
         wb = openpyxl.Workbook()
         
@@ -179,6 +185,10 @@ class ExcelReportGenerator:
             cell_status.border = thin_border
             if r["status"] == "Pass":
                 cell_status.fill = pass_fill
+            elif r["status"] == "Skipped":
+                cell_status.fill = PatternFill(
+                    start_color="FCF3CF", end_color="FCF3CF", fill_type="solid"
+                )
             else:
                 cell_status.fill = fail_fill
 
@@ -188,8 +198,8 @@ class ExcelReportGenerator:
             cell_dur.font = Font(name="Calibri", size=10)
             cell_dur.border = thin_border
 
-            # Error details
-            err_val = r["error"] if r["error"] else ""
+            # Error / skip details
+            err_val = r["error"] if r.get("error") else (r.get("reason") or "")
             cell_err = ws.cell(row=row_idx, column=5, value=err_val)
             cell_err.font = Font(name="Calibri", size=9, color="A52A2A")
             cell_err.alignment = Alignment(wrap_text=True)
@@ -198,9 +208,8 @@ class ExcelReportGenerator:
             # Screenshot Link
             cell_ss = ws.cell(row=row_idx, column=6)
             cell_ss.border = thin_border
-            if r["screenshot"]:
-                # Point to the relative file path for opening locally
-                ss_path = "../" + r["screenshot"]  # e.g. "../screenshots/TC001.png"
+            if r.get("screenshot"):
+                ss_path = f"../screenshots/{Path(r['screenshot']).name}"
                 cell_ss.value = "View Screenshot"
                 cell_ss.hyperlink = ss_path
                 cell_ss.font = Font(name="Calibri", size=10, color="0000FF", underline="single")
