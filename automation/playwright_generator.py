@@ -17,6 +17,7 @@ class PlaywrightGenerator:
         output_dir: Path | str | None = None,
         screenshots_dir: Path | str | None = None,
         traces_dir: Path | str | None = None,
+        storage_state_path: Path | str | None = None,
     ) -> None:
         self.test_cases = test_cases
         self.run_id = run_id
@@ -27,6 +28,9 @@ class PlaywrightGenerator:
         self.traces_dir = (
             Path(traces_dir) if traces_dir else Path(OUTPUT_DIR) / "traces"
         )
+        self.storage_state_path = (
+            Path(storage_state_path) if storage_state_path else None
+        )
         self.output_path = self.tests_dir / output_file_name
         self.conftest_path = self.tests_dir / "conftest.py"
 
@@ -35,6 +39,11 @@ class PlaywrightGenerator:
         self.tests_dir.mkdir(parents=True, exist_ok=True)
         screenshots_dir_literal = repr(str(self.screenshots_dir.resolve()))
         traces_dir_literal = repr(str(self.traces_dir.resolve()))
+        storage_state_literal = (
+            repr(str(self.storage_state_path.resolve()))
+            if self.storage_state_path is not None
+            else "None"
+        )
         run_id_literal = repr(self.run_id)
 
         conftest_code = f'''# Automatically generated pytest fixtures and failure evidence hooks
@@ -43,7 +52,7 @@ from __future__ import annotations
 import os
 import re
 from pathlib import Path
-from typing import Iterator
+from typing import Any, Iterator
 
 import pytest
 from playwright.sync_api import Browser, BrowserContext, Page, sync_playwright
@@ -51,6 +60,8 @@ from playwright.sync_api import Browser, BrowserContext, Page, sync_playwright
 DEFAULT_RUN_ID = {run_id_literal}
 SCREENSHOTS_DIR = Path({screenshots_dir_literal})
 TRACES_DIR = Path({traces_dir_literal})
+_STORAGE_STATE_RAW = {storage_state_literal}
+STORAGE_STATE_PATH = Path(_STORAGE_STATE_RAW) if _STORAGE_STATE_RAW else None
 
 
 def _extract_tc_id(node_name: str) -> str:
@@ -73,10 +84,13 @@ def browser() -> Iterator[Browser]:
 
 @pytest.fixture()
 def context(browser: Browser, request: pytest.FixtureRequest) -> Iterator[BrowserContext]:
-    ctx = browser.new_context(
-        viewport={{"width": 1280, "height": 720}},
-        ignore_https_errors=True,
-    )
+    context_kwargs: dict[str, Any] = {{
+        "viewport": {{"width": 1280, "height": 720}},
+        "ignore_https_errors": True,
+    }}
+    if STORAGE_STATE_PATH is not None and STORAGE_STATE_PATH.exists():
+        context_kwargs["storage_state"] = str(STORAGE_STATE_PATH)
+    ctx = browser.new_context(**context_kwargs)
     ctx.tracing.start(screenshots=True, snapshots=True, sources=True)
     setattr(request.node, "_autotestai_trace_stopped", False)
     try:

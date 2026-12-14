@@ -1,23 +1,22 @@
-import os
-import sys
+from __future__ import annotations
+
 import logging
 import threading
 import traceback
-from typing import Optional, Dict, Any
 from pathlib import Path
+from typing import Any
 
-from fastapi import FastAPI, BackgroundTasks, HTTPException
-from fastapi.responses import HTMLResponse, FileResponse
+from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-# Create directories and import settings
-from config.settings import HOST, PORT, OUTPUT_DIR, REPORTS_DIR, GENERATED_TESTS_DIR
-from crawler.site_mapper import SiteMapper
-from crawler.page_analyzer import PageAnalyzer
 from ai_engine.testcase_generator import TestCaseGenerator
 from automation.playwright_generator import PlaywrightGenerator
 from automation.test_runner import TestRunner
+from config.settings import HOST, OUTPUT_DIR, PORT, REPORTS_DIR
+from crawler.page_analyzer import PageAnalyzer
+from crawler.site_mapper import SiteMapper
 from reports.excel_report import ExcelReportGenerator
 from reports.pdf_report import PDFReportGenerator
 
@@ -37,7 +36,7 @@ app.mount("/static", StaticFiles(directory=static_path), name="static")
 app.mount("/output", StaticFiles(directory=OUTPUT_DIR), name="output")
 
 # Shared state memory
-execution_state: Dict[str, Any] = {
+execution_state: dict[str, Any] = {
     "status": "idle",          # idle, running, completed, error
     "current_step": "idle",    # crawl, elements, ai, codegen, test
     "logs": [],
@@ -65,8 +64,8 @@ class RunPayload(BaseModel):
     crawl_depth: int = 1
     max_pages: int = 3
     ai_provider: str = "rules"
-    api_key: Optional[str] = None
-    login_info: Optional[Dict[str, str]] = None
+    api_key: str | None = None
+    login_info: dict[str, str] | None = None
 
 @app.get("/", response_class=HTMLResponse)
 def read_root():
@@ -91,8 +90,6 @@ def start_run(payload: RunPayload, background_tasks: BackgroundTasks):
     """
     Triggers the autonomous test automation run in a background task thread.
     """
-    global execution_state
-    
     with state_lock:
         if execution_state["status"] == "running":
             raise HTTPException(status_code=400, detail="An execution run is already in progress.")
@@ -149,7 +146,7 @@ def run_autonomous_pipeline(payload: RunPayload):
             start_url=payload.url,
             max_depth=payload.crawl_depth,
             max_pages=payload.max_pages,
-            login_info=payload.login_info
+            login_info=payload.login_info,
         )
         # Run async crawler within helper event loop
         loop = asyncio_get_or_create_loop()
@@ -163,7 +160,17 @@ def run_autonomous_pipeline(payload: RunPayload):
         with state_lock:
             execution_state["current_step"] = "elements"
 
-        analyzer = PageAnalyzer(urls=urls, login_info=payload.login_info, precomputed_page_map=site_mapper.page_map)
+        storage_state_path = (
+            site_mapper.storage_state_path
+            if site_mapper.storage_state_path.exists()
+            else None
+        )
+        analyzer = PageAnalyzer(
+            urls=urls,
+            login_info=payload.login_info,
+            precomputed_page_map=site_mapper.page_map,
+            storage_state_path=storage_state_path,
+        )
         page_map = loop.run_until_complete(analyzer.analyze())
         
         with state_lock:
@@ -191,7 +198,11 @@ def run_autonomous_pipeline(payload: RunPayload):
         with state_lock:
             execution_state["current_step"] = "codegen"
 
-        codegen = PlaywrightGenerator(test_cases=test_cases, output_file_name="test_generated_suite.py")
+        codegen = PlaywrightGenerator(
+            test_cases=test_cases,
+            output_file_name="test_generated_suite.py",
+            storage_state_path=storage_state_path,
+        )
         test_file_path = codegen.generate_code()
         
         # Read the generated code into memory
@@ -231,7 +242,7 @@ def run_autonomous_pipeline(payload: RunPayload):
         with state_lock:
             execution_state["status"] = "completed"
             
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — worker boundary logs and records any pipeline failure
         tb = traceback.format_exc()
         append_log(f"CRITICAL ERROR in pipeline worker: {e}\n{tb}")
         with state_lock:
