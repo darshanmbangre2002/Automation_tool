@@ -1,9 +1,19 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "autotestai"
-version = "0.1.0"
+version = "0.2.0"
 description = "AI-powered autonomous web test automation platform"
 readme = "README.md"
 requires-python = ">=3.11"
+
+[project.scripts]
+autotestai = "packages.core.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["packages*", "apps*", "workers*", "config*", "crawler*", "ai_engine*", "automation*", "reports*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -30,3 +40,6 @@ python_version = "3.11"
 warn_return_any = true
 warn_unused_configs = true
 ignore_missing_imports = true
+strict = false
+disallow_untyped_defs = true
+check_untyped_defs = true

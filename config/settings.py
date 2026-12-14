@@ -1,29 +1,21 @@
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
+from packages.core.config import load_settings
+
+_settings = load_settings()
+
 # Base Paths
 BASE_DIR = Path(__file__).resolve().parent.parent
-
-# Load .env file manually if it exists
-env_path = BASE_DIR / ".env"
-if env_path.exists():
-    with open(env_path, encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if line and not line.startswith("#") and "=" in line:
-                key, val = line.split("=", 1)
-                os.environ[key.strip()] = val.strip()
-
-OUTPUT_DIR = BASE_DIR / "output"
-RUNS_DIR = OUTPUT_DIR / "runs"
+OUTPUT_DIR = _settings.output_dir
+RUNS_DIR = _settings.artifact_root
 SCREENSHOTS_DIR = OUTPUT_DIR / "screenshots"
 REPORTS_DIR = OUTPUT_DIR / "reports"
-LOGS_DIR = OUTPUT_DIR / "logs"
+LOGS_DIR = _settings.log_dir
 GENERATED_TESTS_DIR = OUTPUT_DIR / "generated_tests"
 
 # Ensure base directories exist
@@ -47,6 +39,7 @@ class RunPaths:
     tests_dir: Path
     screenshots_dir: Path
     traces_dir: Path
+    videos_dir: Path
     reports_dir: Path
     storage_state_path: Path
 
@@ -56,6 +49,7 @@ class RunPaths:
             self.tests_dir,
             self.screenshots_dir,
             self.traces_dir,
+            self.videos_dir,
             self.reports_dir,
         ):
             directory.mkdir(parents=True, exist_ok=True)
@@ -81,25 +75,26 @@ def create_run_paths(
         tests_dir=run_dir / "tests",
         screenshots_dir=run_dir / "screenshots",
         traces_dir=run_dir / "traces",
+        videos_dir=run_dir / "videos",
         reports_dir=run_dir / "reports",
         storage_state_path=run_dir / "storage_state.json",
     )
 
 
 # Server Config
-HOST = "127.0.0.1"
-PORT = 8000
+HOST = _settings.host
+PORT = _settings.port
 
 # Crawler Config
-DEFAULT_CRAWL_DEPTH = 2
-DEFAULT_MAX_PAGES = 10
-DEFAULT_TIMEOUT = 10000  # ms
+DEFAULT_CRAWL_DEPTH = _settings.default_crawl_depth
+DEFAULT_MAX_PAGES = _settings.default_max_pages
+DEFAULT_TIMEOUT = _settings.default_timeout_ms
 
 # Test Runner Config
-DEFAULT_BROWSERS = ["chromium"]  # Can include "firefox", "webkit"
-DEFAULT_PARALLEL_WORKERS = "auto"  # passed to pytest -n
+DEFAULT_BROWSERS = ["chromium"]
+DEFAULT_PARALLEL_WORKERS = "auto"
 
 # AI Settings
-DEFAULT_AI_PROVIDER = os.getenv("DEFAULT_AI_PROVIDER", "rules")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
-OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+DEFAULT_AI_PROVIDER = _settings.default_ai_provider
+GEMINI_MODEL = _settings.gemini_model
+OPENAI_MODEL = _settings.openai_model
