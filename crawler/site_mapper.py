@@ -101,7 +101,10 @@ class SiteMapper:
                     await page.goto(
                         current_url, wait_until="domcontentloaded", timeout=10000
                     )
-                    await page.wait_for_timeout(1000)
+                    try:
+                        await page.wait_for_load_state("networkidle", timeout=2000)
+                    except PlaywrightError:
+                        pass
 
                     final_url = page.url.split("#")[0]
                     self.visited.add(final_url)

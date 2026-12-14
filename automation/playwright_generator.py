@@ -324,8 +324,6 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[object]):
                             f'    page.locator("{xpath}").first.select_option(index=0)'
                         )
 
-                code_lines.append("    page.wait_for_timeout(500)")
-
             # Generate Assertions (skip vacuous empty checks)
             for assertion in assertions:
                 assert_type = assertion.get("type")

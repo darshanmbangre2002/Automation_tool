@@ -88,7 +88,10 @@ class PageAnalyzer:
                 logger.info("Analyzing DOM structure of: %s", url)
                 try:
                     await page.goto(url, wait_until="domcontentloaded", timeout=10000)
-                    await page.wait_for_timeout(1000)
+                    try:
+                        await page.wait_for_load_state("networkidle", timeout=2000)
+                    except PlaywrightError:
+                        pass
 
                     final_url = page.url.split("#")[0]
                     extractor = DOMExtractor(page)
