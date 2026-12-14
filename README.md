@@ -28,11 +28,21 @@ AutoTestAI crawls a target web application (optionally behind login), extracts i
 
 ## Running the App
 
-```powershell
-python app.py
-```
+1. Initialize MySQL/MariaDB in XAMPP using `scripts/init_db.sql` (replace the placeholder password first) and configure `DATABASE_URL`, `TEST_DATABASE_URL`, and `FERNET_KEY` in `.env`.
+2. Apply migrations and verify environment health:
+   ```powershell
+   alembic upgrade head
+   autotestai doctor
+   ```
+3. Start the API server and a background worker in separate terminals:
+   ```powershell
+   python app.py
+   ```
+   ```powershell
+   autotestai worker
+   ```
 
-Then open `http://127.0.0.1:8000` in your browser.
+Then open `http://127.0.0.1:8000` for the web UI or `http://127.0.0.1:8000/docs` for the `/api/v1` OpenAPI documentation.
 
 ## Shipping Changes (`scripts/ship.py`)
 
