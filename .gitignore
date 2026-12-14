@@ -39,3 +39,5 @@ output/
 *.db
 *.sqlite
 *.sqlite3
+*.log
+debug.log
