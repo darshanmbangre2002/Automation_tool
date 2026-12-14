@@ -501,7 +501,11 @@ Output ONLY valid JSON containing the "test_cases" key matching the specified sc
         if t == "number" or "age" in name or "quantity" in name or "count" in name:
             return "5"
         if t == "select" and input_el.get("options"):
-            return str(input_el["options"][0]["value"])
+            non_empty = [
+                opt for opt in input_el["options"] if str(opt.get("value", "")).strip()
+            ]
+            chosen = non_empty[0] if non_empty else input_el["options"][0]
+            return str(chosen.get("value", ""))
         if t in ("checkbox", "radio"):
             return "check"
         return "Test Value"

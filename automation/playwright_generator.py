@@ -267,14 +267,26 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[object]):
                     code_lines.append(f'    page.locator("{xpath}").first.fill("{val}")')
                 elif act_type == "click":
                     code_lines.append(f'    page.locator("{xpath}").first.click()')
-                elif act_type == "check":
+                elif act_type in ("check", "radio"):
                     code_lines.append(f'    page.locator("{xpath}").first.check()')
+                elif act_type == "checkbox":
+                    if val.lower() in ("uncheck", "false", "0", "no", "off"):
+                        code_lines.append(
+                            f'    page.locator("{xpath}").first.uncheck()'
+                        )
+                    else:
+                        code_lines.append(f'    page.locator("{xpath}").first.check()')
                 elif act_type == "uncheck":
                     code_lines.append(f'    page.locator("{xpath}").first.uncheck()')
                 elif act_type == "select":
-                    code_lines.append(
-                        f'    page.locator("{xpath}").first.select_option("{val}")'
-                    )
+                    if val:
+                        code_lines.append(
+                            f'    page.locator("{xpath}").first.select_option("{val}")'
+                        )
+                    else:
+                        code_lines.append(
+                            f'    page.locator("{xpath}").first.select_option(index=0)'
+                        )
 
                 code_lines.append("    page.wait_for_timeout(500)")
 
