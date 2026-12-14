@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import asyncio
+import json
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, Query, Request, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
+from sse_starlette.sse import EventSourceResponse
 
 from apps.api.deps import (
     AppSettings,
@@ -32,6 +36,7 @@ from apps.api.schemas import (
 )
 from config.settings import generate_run_id
 from packages.core.crypto import encrypt_secret
+from packages.core.db.engine import session_scope
 from packages.core.db.models import (
     Artifact,
     Credential,
@@ -297,23 +302,31 @@ def create_run(
         if not target_url:
             target_url = env.base_url
 
-    if not target_url:
-        raise APIError(
-            400, "bad_request", "Either target_url or environment_id must be provided."
-        )
-
     if payload.project_id is not None:
         project = db.get(Project, payload.project_id)
         if project is None:
             raise APIError(
                 404, "not_found", f"Project '{payload.project_id}' not found."
             )
+        if not target_url:
+            target_url = project.base_url
     elif env is not None:
         project = db.get(Project, env.project_id)
         if project is None:
             raise APIError(404, "not_found", f"Project '{env.project_id}' not found.")
     else:
+        if not target_url:
+            raise APIError(
+                400,
+                "bad_request",
+                "Either target_url, project_id, or environment_id must be provided.",
+            )
         project = _get_or_create_default_project(db, target_url)
+
+    if not target_url:
+        raise APIError(
+            400, "bad_request", "Either target_url or environment_id must be provided."
+        )
 
     run_id = generate_run_id()
     run = Run(
@@ -375,6 +388,109 @@ def get_run(run_id: str, db: DbSession) -> RunDetailOut:
     if run is None:
         raise APIError(404, "not_found", f"Run '{run_id}' not found.")
     return _serialize_run_detail(db, run)
+
+
+def _snapshot_run_event(db: Session, run_id: str) -> dict[str, Any] | None:
+    run = db.get(Run, run_id)
+    if run is None:
+        return None
+    detail = _serialize_run_detail(db, run)
+    pages_count = int(
+        db.scalar(
+            select(func.count()).select_from(Page).where(Page.run_id == run_id)
+        )
+        or 0
+    )
+    tc_count = int(
+        db.scalar(
+            select(func.count())
+            .select_from(TestCase)
+            .where(TestCase.run_id == run_id)
+        )
+        or 0
+    )
+    results_count = int(
+        db.scalar(
+            select(func.count()).select_from(Result).where(Result.run_id == run_id)
+        )
+        or 0
+    )
+    return {
+        "run_id": detail.id,
+        "status": detail.status,
+        "current_stage": detail.current_stage,
+        "error_message": detail.error_message,
+        "pages_count": pages_count,
+        "test_cases_count": tc_count,
+        "results_count": results_count,
+        "stages": [
+            {
+                "stage_name": s.stage_name,
+                "status": s.status,
+                "attempt": s.attempt,
+                "artifact_version": s.artifact_version,
+                "summary": s.summary_json,
+                "error_message": s.error_message,
+            }
+            for s in detail.stages
+        ],
+        "artifacts": [
+            {
+                "id": a.id,
+                "kind": a.kind,
+                "storage_key": a.storage_key,
+                "stage_name": a.stage_name,
+            }
+            for a in detail.artifacts
+        ],
+    }
+
+
+@router.get("/runs/{run_id}/events")
+async def stream_run_events(
+    run_id: str,
+    request: Request,
+    db: DbSession,
+    session_factory: SessionFactoryDep,
+    poll_interval: float = Query(default=0.4, ge=0.05, le=5.0),
+) -> EventSourceResponse:
+    """Stream live DB-backed run and stage progress via Server-Sent Events."""
+    if db.get(Run, run_id) is None:
+        raise APIError(404, "not_found", f"Run '{run_id}' not found.")
+
+    async def _event_generator() -> AsyncIterator[dict[str, str]]:
+        last_fingerprint: str | None = None
+        terminal_statuses = {"completed", "failed", "cancelled"}
+
+        while True:
+            if await request.is_disconnected():
+                break
+
+            with session_scope(session_factory) as session:
+                snapshot = _snapshot_run_event(session, run_id)
+
+            if snapshot is None:
+                yield {
+                    "event": "error",
+                    "data": json.dumps(
+                        {"code": "not_found", "message": f"Run '{run_id}' disappeared."}
+                    ),
+                }
+                break
+
+            encoded = json.dumps(snapshot, sort_keys=True)
+            if encoded != last_fingerprint:
+                last_fingerprint = encoded
+                event_name = (
+                    "done" if snapshot["status"] in terminal_statuses else "progress"
+                )
+                yield {"event": event_name, "data": encoded}
+                if snapshot["status"] in terminal_statuses:
+                    break
+
+            await asyncio.sleep(poll_interval)
+
+    return EventSourceResponse(_event_generator())
 
 
 @router.post("/runs/{run_id}/cancel", response_model=RunDetailOut)
