@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="6" time="42.556" timestamp="2026-12-14T18:55:52.196816+05:30" hostname="DESKTOP-G16R94P"><testcase classname="output.runs.run_20261214T132545Z_555cbc.tests.test_generated_suite" name="test_TC001_happy_path_the_internet" time="36.491"><failure message="playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;//button[text()=\&quot;Login\&quot;]&quot;).first">page = &lt;Page url='https://the-internet.herokuapp.com/login'&gt;
+
+    def test_TC001_happy_path_the_internet(page: Page) -&gt; None:
+        """ Happy path for The Internet: fill all inputs and submit. """
+        # Navigate to The Internet
+        page.goto("https://the-internet.herokuapp.com/login", wait_until="domcontentloaded")
+        # Fill Username
+        page.locator("//*[@id=\"username\"]").first.fill("Test Value")
+        # Fill Password
+        page.locator("//*[@id=\"password\"]").first.fill("SafePassword123!")
+        # Click Login
+&gt;       page.locator("//button[text()=\"Login\"]").first.click()
+
+output\runs\run_20261214T132545Z_555cbc\tests\test_generated_suite.py:60: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\playwright\sync_api\_generated.py:11227: in click
+    self._sync(
+.venv\Lib\site-packages\playwright\_impl\locator.py:224: in click
+    return await self._frame.click(
+.venv\Lib\site-packages\playwright\_impl\frame.py:575: in click
+    return await self._channel.click(
+.venv\Lib\site-packages\playwright\_impl\channel_owner.py:394: in finish
+    raise e from None
+.venv\Lib\site-packages\playwright\_impl\channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0x00000163C43C9400&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0x00000163C42D3AB0&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token = _async_local_storage.set(self)
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+E           Call log:
+E             - waiting for locator("//button[text()=\"Login\"]").first
+
+.venv\Lib\site-packages\playwright\_impl\utils\zones.py:58: TimeoutError</failure></testcase><testcase classname="output.runs.run_20261214T132545Z_555cbc.tests.test_generated_suite" name="test_TC006_security_xss_the_internet" time="8.594" /><testcase classname="output.runs.run_20261214T132545Z_555cbc.tests.test_generated_suite" name="test_TC004_happy_path_the_internet" time="6.448"><failure message="AssertionError: Console errors detected: ['Failed to load resource: net::ERR_NAME_NOT_RESOLVED']&#10;assert not ['Failed to load resource: net::ERR_NAME_NOT_RESOLVED']">page = &lt;Page url='https://the-internet.herokuapp.com/'&gt;
+
+    def test_TC004_happy_path_the_internet(page: Page) -&gt; None:
+        """ Happy path for The Internet: fill all inputs and submit. """
+        # Navigate to The Internet
+        page.goto("https://the-internet.herokuapp.com/", wait_until="domcontentloaded")
+        # Fill Type a name or a word from the description
+        page.locator("//*[@id=\"example-filter\"]").first.fill("Test Value")
+        # Assert: Verify no HTTP 5xx responses occur
+        server_errors = getattr(page, "_autotestai_server_errors", [])
+        assert not server_errors, f"HTTP 5xx responses detected: {server_errors}"
+        # Assert: Verify no browser console errors occur
+        console_errors = getattr(page, "_autotestai_console_errors", [])
+&gt;       assert not console_errors, f"Console errors detected: {console_errors}"
+E       AssertionError: Console errors detected: ['Failed to load resource: net::ERR_NAME_NOT_RESOLVED']
+E       assert not ['Failed to load resource: net::ERR_NAME_NOT_RESOLVED']
+
+output\runs\run_20261214T132545Z_555cbc\tests\test_generated_suite.py:110: AssertionError</failure></testcase><testcase classname="output.runs.run_20261214T132545Z_555cbc.tests.test_generated_suite" name="test_TC003_security_xss_the_internet" time="37.186"><failure message="playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;//button[text()=\&quot;Login\&quot;]&quot;).first">page = &lt;Page url='https://the-internet.herokuapp.com/login'&gt;
+
+    def test_TC003_security_xss_the_internet(page: Page) -&gt; None:
+        """ Security test: Inject Cross-Site Scripting (XSS) payload into 'Username'. """
+        # Navigate to The Internet
+        page.goto("https://the-internet.herokuapp.com/login", wait_until="domcontentloaded")
+        # Inject XSS payload
+        page.locator("//*[@id=\"username\"]").first.fill("&lt;script&gt;alert('xss')&lt;/script&gt;")
+        # Submit
+&gt;       page.locator("//button[text()=\"Login\"]").first.click()
+
+output\runs\run_20261214T132545Z_555cbc\tests\test_generated_suite.py:91: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\playwright\sync_api\_generated.py:11227: in click
+    self._sync(
+.venv\Lib\site-packages\playwright\_impl\locator.py:224: in click
+    return await self._frame.click(
+.venv\Lib\site-packages\playwright\_impl\frame.py:575: in click
+    return await self._channel.click(
+.venv\Lib\site-packages\playwright\_impl\channel_owner.py:394: in finish
+    raise e from None
+.venv\Lib\site-packages\playwright\_impl\channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0x000001A50EE0D7C0&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0x000001A50EE53110&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token = _async_local_storage.set(self)
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+E           Call log:
+E             - waiting for locator("//button[text()=\"Login\"]").first
+
+.venv\Lib\site-packages\playwright\_impl\utils\zones.py:58: TimeoutError</failure></testcase><testcase classname="output.runs.run_20261214T132545Z_555cbc.tests.test_generated_suite" name="test_TC002_security_sqli_the_internet" time="37.932"><failure message="playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;//button[text()=\&quot;Login\&quot;]&quot;).first">page = &lt;Page url='https://the-internet.herokuapp.com/login'&gt;
+
+    def test_TC002_security_sqli_the_internet(page: Page) -&gt; None:
+        """ Security test: Inject SQL payload into 'Username'. """
+        # Navigate to The Internet
+        page.goto("https://the-internet.herokuapp.com/login", wait_until="domcontentloaded")
+        # Inject SQL payload
+        page.locator("//*[@id=\"username\"]").first.fill("' OR '1'='1")
+        # Submit
+&gt;       page.locator("//button[text()=\"Login\"]").first.click()
+
+output\runs\run_20261214T132545Z_555cbc\tests\test_generated_suite.py:76: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\playwright\sync_api\_generated.py:11227: in click
+    self._sync(
+.venv\Lib\site-packages\playwright\_impl\locator.py:224: in click
+    return await self._frame.click(
+.venv\Lib\site-packages\playwright\_impl\frame.py:575: in click
+    return await self._channel.click(
+.venv\Lib\site-packages\playwright\_impl\channel_owner.py:394: in finish
+    raise e from None
+.venv\Lib\site-packages\playwright\_impl\channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0x000002974A73D7C0&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0x000002974A653320&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token = _async_local_storage.set(self)
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+E           Call log:
+E             - waiting for locator("//button[text()=\"Login\"]").first
+
+.venv\Lib\site-packages\playwright\_impl\utils\zones.py:58: TimeoutError</failure></testcase><testcase classname="output.runs.run_20261214T132545Z_555cbc.tests.test_generated_suite" name="test_TC005_security_sqli_the_internet" time="8.594" /></testsuite></testsuites>

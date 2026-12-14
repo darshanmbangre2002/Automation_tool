@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="3" time="6.295" timestamp="2026-12-14T18:56:39.673710+05:30" hostname="DESKTOP-G16R94P"><testcase classname="output.runs.run_20261214T132635Z_b4699a.tests.test_generated_suite" name="test_TC003_security_xss_swag_labs" time="2.415" /><testcase classname="output.runs.run_20261214T132635Z_b4699a.tests.test_generated_suite" name="test_TC001_happy_path_swag_labs" time="2.113"><failure message="AssertionError: Console errors detected: ['Permissions policy violation: unload is not allowed in this document.']&#10;assert not ['Permissions policy violation: unload is not allowed in this document.']">page = &lt;Page url='https://www.saucedemo.com/'&gt;
+
+    def test_TC001_happy_path_swag_labs(page: Page) -&gt; None:
+        """ Happy path for Swag Labs: fill all inputs and submit. """
+        # Navigate to Swag Labs
+        page.goto("https://www.saucedemo.com/", wait_until="domcontentloaded")
+        # Fill Username
+        page.locator("//*[@id=\"user-name\"]").first.fill("Test Value")
+        # Fill Password
+        page.locator("//*[@id=\"password\"]").first.fill("SafePassword123!")
+        # Click Login
+        page.locator("//*[@id=\"login-button\"]").first.click()
+        # Assert: Verify no HTTP 5xx responses occur
+        server_errors = getattr(page, "_autotestai_server_errors", [])
+        assert not server_errors, f"HTTP 5xx responses detected: {server_errors}"
+        # Assert: Verify no browser console errors occur
+        console_errors = getattr(page, "_autotestai_console_errors", [])
+&gt;       assert not console_errors, f"Console errors detected: {console_errors}"
+E       AssertionError: Console errors detected: ['Permissions policy violation: unload is not allowed in this document.']
+E       assert not ['Permissions policy violation: unload is not allowed in this document.']
+
+output\runs\run_20261214T132635Z_b4699a\tests\test_generated_suite.py:66: AssertionError</failure></testcase><testcase classname="output.runs.run_20261214T132635Z_b4699a.tests.test_generated_suite" name="test_TC002_security_sqli_swag_labs" time="2.411" /></testsuite></testsuites>
