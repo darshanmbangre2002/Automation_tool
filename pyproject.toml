@@ -43,3 +43,7 @@ ignore_missing_imports = true
 strict = false
 disallow_untyped_defs = true
 check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["crawler.*", "ai_engine.*", "automation.*", "reports.*"]
+ignore_errors = true

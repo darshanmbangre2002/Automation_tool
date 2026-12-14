@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import argparse
+import signal
 import sys
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -12,7 +14,10 @@ from sqlalchemy import JSON, Column, Integer, MetaData, Table, text
 
 from packages.core.config import BASE_DIR, load_settings
 from packages.core.crypto import decrypt_secret, encrypt_secret
-from packages.core.db.engine import create_db_engine
+from packages.core.db.engine import build_session_factory, create_db_engine
+from packages.core.logging import configure_logging
+from packages.core.queue.worker import Worker
+from packages.core.storage import LocalArtifactStorage
 
 
 def run_doctor(env_file: Path | None = None) -> int:
@@ -71,7 +76,11 @@ def run_doctor(env_file: Path | None = None) -> int:
             cfg = AlembicConfig(str(alembic_ini))
             script = ScriptDirectory.from_config(cfg)
             head_rev = script.get_current_head()
-            status = "up to date" if current_rev == head_rev else f"behind (head={head_rev})"
+            status = (
+                "up to date"
+                if current_rev == head_rev
+                else f"behind (head={head_rev})"
+            )
             print(f"[OK]   Alembic revision: {current_rev or 'none'} ({status})")
     except Exception as exc:  # noqa: BLE001
         print(f"[FAIL] Database check failed: {exc}")
@@ -79,6 +88,44 @@ def run_doctor(env_file: Path | None = None) -> int:
     finally:
         engine.dispose()
 
+    return 0
+
+
+def run_worker(
+    *,
+    env_file: Path | None = None,
+    once: bool = False,
+    worker_id: str | None = None,
+) -> int:
+    """Start the database-backed AutoTestAI job worker."""
+    settings = load_settings(env_file=env_file)
+    configure_logging(log_dir=settings.log_dir, log_level=settings.log_level)
+    engine = create_db_engine(settings.database_url)
+    session_factory = build_session_factory(engine)
+    storage = LocalArtifactStorage(settings.artifact_root)
+    worker = Worker(
+        session_factory=session_factory,
+        storage=storage,
+        settings=settings,
+        worker_id=worker_id,
+    )
+
+    stop_event = threading.Event()
+
+    def _handle_signal(_signum: int, _frame: Any) -> None:
+        stop_event.set()
+
+    signal.signal(signal.SIGINT, _handle_signal)
+    if hasattr(signal, "SIGTERM"):
+        signal.signal(signal.SIGTERM, _handle_signal)
+
+    try:
+        if once:
+            worker.run_once()
+        else:
+            worker.run_forever(stop_event=stop_event)
+    finally:
+        engine.dispose()
     return 0
 
 
@@ -92,6 +139,19 @@ def build_parser() -> argparse.ArgumentParser:
     doctor_parser.add_argument(
         "--env-file", type=Path, default=None, help="Optional path to .env file."
     )
+
+    worker_parser = subparsers.add_parser(
+        "worker", help="Run a database-backed pipeline worker."
+    )
+    worker_parser.add_argument(
+        "--env-file", type=Path, default=None, help="Optional path to .env file."
+    )
+    worker_parser.add_argument(
+        "--once", action="store_true", help="Process at most one job and exit."
+    )
+    worker_parser.add_argument(
+        "--worker-id", type=str, default=None, help="Explicit worker identifier."
+    )
     return parser
 
 
@@ -100,6 +160,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv if argv is not None else sys.argv[1:])
     if args.command == "doctor":
         return run_doctor(env_file=args.env_file)
+    if args.command == "worker":
+        return run_worker(
+            env_file=args.env_file,
+            once=bool(args.once),
+            worker_id=args.worker_id,
+        )
     return 1
 
 
