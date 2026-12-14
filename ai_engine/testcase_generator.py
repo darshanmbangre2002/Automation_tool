@@ -7,6 +7,7 @@ import re
 from typing import Any
 from urllib.parse import urlparse
 
+from config.safety import element_destructive_reason
 from config.settings import GEMINI_MODEL, OPENAI_MODEL
 
 logger = logging.getLogger("TestCaseGenerator")
@@ -27,9 +28,11 @@ class TestCaseGenerator:
         page_map: dict[str, dict[str, Any]],
         api_key: str | None = None,
         provider: str = "rules",
+        safe_mode: bool = True,
     ) -> None:
         self.page_map = page_map
         self.provider = provider.lower()
+        self.safe_mode = safe_mode
 
         if not api_key:
             if self.provider == "gemini":
@@ -142,6 +145,7 @@ class TestCaseGenerator:
                         "xpath": submit_btn["xpath"],
                         "value": "",
                         "label": f"Click {submit_btn['labelText']}",
+                        "target_element": submit_btn,
                     }
                 )
 
@@ -390,6 +394,24 @@ class TestCaseGenerator:
                 )
                 tc_counter += 1
 
+            # 5. Safe-mode records for any destructive buttons left unclicked
+            if self.safe_mode:
+                for btn in buttons:
+                    reason = element_destructive_reason(btn)
+                    if reason:
+                        test_cases.append(
+                            {
+                                "id": f"TC{tc_counter:03d}",
+                                "name": f"skipped_unsafe_{self._clean_name(btn['labelText'])}_{self._clean_name(page_name)}",
+                                "page_url": url,
+                                "description": reason,
+                                "skip_reason": reason,
+                                "actions": [],
+                                "assertions": [],
+                            }
+                        )
+                        tc_counter += 1
+
         return test_cases
 
     def _generate_ai_gemini(self) -> list[dict[str, Any]]:
@@ -513,14 +535,19 @@ Output ONLY valid JSON containing the "test_cases" key matching the specified sc
     def _find_submit_button(
         self, buttons: list[dict[str, Any]]
     ) -> dict[str, Any] | None:
-        """Find the primary submit button."""
-        for btn in buttons:
+        """Find the primary non-destructive submit button."""
+        safe_buttons = [
+            btn
+            for btn in buttons
+            if not (self.safe_mode and element_destructive_reason(btn))
+        ]
+        for btn in safe_buttons:
             lbl = btn["labelText"].lower()
             if any(
                 kw in lbl
                 for kw in ("submit", "login", "save", "send", "register", "create")
             ):
                 return btn
-        if buttons:
-            return buttons[0]
+        if safe_buttons:
+            return safe_buttons[0]
         return None

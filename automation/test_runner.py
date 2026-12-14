@@ -115,9 +115,11 @@ class TestRunner:
 
                 status = "Pass"
                 error_msg = ""
+                skip_reason = None
 
                 failure = testcase.find("failure")
                 error = testcase.find("error")
+                skipped = testcase.find("skipped")
 
                 if failure is not None:
                     status = "Fail"
@@ -125,6 +127,11 @@ class TestRunner:
                 elif error is not None:
                     status = "Fail"
                     error_msg = error.text or error.get("message", "")
+                elif skipped is not None:
+                    status = "Skipped"
+                    skip_reason = (
+                        skipped.get("message") or skipped.text or "Skipped"
+                    ).strip()
 
                 screenshot_rel_path = None
                 if status == "Fail":
@@ -151,6 +158,7 @@ class TestRunner:
                         "duration": f"{duration:.2f}s",
                         "screenshot": screenshot_rel_path,
                         "error": error_msg.strip() if error_msg else None,
+                        "reason": skip_reason,
                     }
                 )
         except (ET.ParseError, OSError, ValueError) as exc:

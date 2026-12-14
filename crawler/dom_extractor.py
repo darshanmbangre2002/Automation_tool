@@ -1,5 +1,11 @@
+from __future__ import annotations
+
 import logging
+from typing import Any
+
+from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import Page
+
 from crawler.xpath_generator import XPATH_GENERATION_JS
 
 logger = logging.getLogger("DOMExtractor")
@@ -8,7 +14,7 @@ class DOMExtractor:
     def __init__(self, page: Page):
         self.page = page
 
-    async def extract_page_data(self):
+    async def extract_page_data(self) -> dict[str, Any]:
         """
         Runs browser evaluation to extract metadata of all form inputs,
         buttons, dropdowns, and textareas, along with their unique XPaths.
@@ -86,7 +92,12 @@ class DOMExtractor:
                             value: el.value || '',
                             options: options,
                             required: el.hasAttribute('required'),
-                            placeholder: el.getAttribute('placeholder') || ''
+                            placeholder: el.getAttribute('placeholder') || '',
+                            ariaLabel: el.getAttribute('aria-label') || '',
+                            className: typeof el.className === 'string' ? el.className : '',
+                            attributesText: Array.from(el.attributes || [])
+                                .map(a => `${{a.name}}=${{a.value}}`)
+                                .join(' ')
                         }});
                     }}
                 }});
@@ -101,6 +112,6 @@ class DOMExtractor:
             
             data = await self.page.evaluate(extraction_js)
             return data
-        except Exception as e:
-            logger.error(f"Error during DOM extraction: {e}")
+        except PlaywrightError as exc:
+            logger.error("Error during DOM extraction: %s", exc)
             return {"title": "Error", "url": self.page.url, "elements": []}
