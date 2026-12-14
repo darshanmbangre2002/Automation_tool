@@ -217,6 +217,12 @@ def run_quality_gates(repo_root: Path) -> None:
 
     db_reachable = is_database_reachable(repo_root)
     cmd = [*pytest_cmd]
+    pyproject = repo_root / "pyproject.toml"
+    has_pytest_cfg = pyproject.exists() and "[tool.pytest" in pyproject.read_text(
+        encoding="utf-8", errors="ignore"
+    )
+    if not has_pytest_cfg and (repo_root / "tests").is_dir():
+        cmd.append("tests")
     if not db_reachable:
         print(
             "\n"
