@@ -1,9 +1,12 @@
-import openpyxl
-from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
-from openpyxl.utils import get_column_letter
 from datetime import datetime
 from pathlib import Path
+
+import openpyxl
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
+
 from config.settings import REPORTS_DIR
+
 
 class ExcelReportGenerator:
     def __init__(self, results, target_url):
@@ -38,7 +41,6 @@ class ExcelReportGenerator:
     def _build_summary_sheet(self, ws):
         # Palette and Fills
         primary_color = "2F4F4F"  # Dark Slate Gray
-        accent_color = "008080"   # Teal
         header_fill = PatternFill(start_color=primary_color, end_color=primary_color, fill_type="solid")
         meta_fill = PatternFill(start_color="F5F5F5", end_color="F5F5F5", fill_type="solid")
         

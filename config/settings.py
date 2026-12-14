@@ -7,7 +7,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Load .env file manually if it exists
 env_path = BASE_DIR / ".env"
 if env_path.exists():
-    with open(env_path, "r", encoding="utf-8") as f:
+    with open(env_path, encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
@@ -37,6 +37,7 @@ DEFAULT_BROWSERS = ["chromium"]  # Can include "firefox", "webkit"
 DEFAULT_PARALLEL_WORKERS = "auto"  # passed to pytest -n
 
 # AI Settings
+DEFAULT_AI_PROVIDER = os.getenv("DEFAULT_AI_PROVIDER", "rules")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
 

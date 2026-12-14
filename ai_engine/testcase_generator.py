@@ -8,7 +8,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from config.safety import element_destructive_reason
-from config.settings import GEMINI_MODEL, OPENAI_MODEL
+from config.settings import DEFAULT_AI_PROVIDER, GEMINI_MODEL, OPENAI_MODEL
 
 logger = logging.getLogger("TestCaseGenerator")
 
@@ -27,7 +27,7 @@ class TestCaseGenerator:
         self,
         page_map: dict[str, dict[str, Any]],
         api_key: str | None = None,
-        provider: str = "rules",
+        provider: str = DEFAULT_AI_PROVIDER,
         safe_mode: bool = True,
     ) -> None:
         self.page_map = page_map

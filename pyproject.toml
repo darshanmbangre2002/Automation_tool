@@ -1,0 +1,32 @@
+[project]
+name = "autotestai"
+version = "0.1.0"
+description = "AI-powered autonomous web test automation platform"
+readme = "README.md"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["output", ".venv", ".git", "__pycache__"]
+markers = [
+    "db: tests requiring a running MySQL/MariaDB autotestai_test database",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+exclude = [
+    ".venv",
+    "output",
+    "__pycache__",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "BLE"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true

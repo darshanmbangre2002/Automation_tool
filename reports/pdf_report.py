@@ -1,8 +1,10 @@
-import os
-from fpdf import FPDF
 from datetime import datetime
 from pathlib import Path
-from config.settings import REPORTS_DIR, SCREENSHOTS_DIR, BASE_DIR
+
+from fpdf import FPDF
+
+from config.settings import BASE_DIR, REPORTS_DIR
+
 
 def clean_latin1(text):
     if not text:
@@ -185,7 +187,7 @@ class PDFReportGenerator:
                                 # We scale the image to fit the page nicely (e.g. width=130mm, height=75mm)
                                 pdf.image(str(ss_abs_path), w=130)
                                 pdf.ln(5)
-                            except Exception as img_err:
+                            except (OSError, ValueError, RuntimeError) as img_err:
                                 pdf.cell(0, 5, f"[Failed to embed screenshot: {img_err}]", ln=True)
                                 pdf.ln(2)
                         else:

@@ -14,7 +14,13 @@ from pydantic import BaseModel
 from ai_engine.testcase_generator import TestCaseGenerator
 from automation.playwright_generator import PlaywrightGenerator
 from automation.test_runner import TestRunner
-from config.settings import HOST, OUTPUT_DIR, PORT, REPORTS_DIR
+from config.settings import (
+    DEFAULT_AI_PROVIDER,
+    HOST,
+    OUTPUT_DIR,
+    PORT,
+    REPORTS_DIR,
+)
 from crawler.page_analyzer import PageAnalyzer
 from crawler.site_mapper import SiteMapper
 from reports.excel_report import ExcelReportGenerator
@@ -63,7 +69,7 @@ class RunPayload(BaseModel):
     url: str
     crawl_depth: int = 1
     max_pages: int = 3
-    ai_provider: str = "rules"
+    ai_provider: str = DEFAULT_AI_PROVIDER
     api_key: str | None = None
     login_info: dict[str, str] | None = None
 
@@ -206,7 +212,7 @@ def run_autonomous_pipeline(payload: RunPayload):
         test_file_path = codegen.generate_code()
         
         # Read the generated code into memory
-        with open(test_file_path, "r", encoding="utf-8") as f:
+        with open(test_file_path, encoding="utf-8") as f:
             code_content = f.read()
             
         with state_lock:
