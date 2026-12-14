@@ -1,1 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Testing
+.pytest_cache/
+
+# Node / Frontend
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.vite/
+
+# Environment & Secrets
 .env
+.env.*
+!.env.example
+storage_state*
+**/storage_state*
+
+# Runtime outputs & local databases
+output/
+*.db
+*.sqlite
+*.sqlite3
