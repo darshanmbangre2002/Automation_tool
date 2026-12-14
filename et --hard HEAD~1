@@ -1,0 +1,30 @@
+[33mcommit 460f61d403bef762fba073208adcec23e7d6d5be[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m
+Author: darshanmbangre2002 <darshanmbangre@gmail.com>
+Date:   Mon Dec 14 14:32:25 2026 +0530
+
+    Ignore .env file
+
+[33mcommit 238e0e3d6873e8cf9b3e9b8857184d2a47b38bc0[m
+Author: darshanmbangre2002 <darshanmbangre@gmail.com>
+Date:   Mon Dec 14 14:29:21 2026 +0530
+
+    Initial project commit
+
+[33mcommit f8f589febe325c66c0d44d502c6ceb0fc922305b[m
+Merge: c1782d2 c72836d
+Author: darshanmbangre2002 <darshanmbangre@gmail.com>
+Date:   Mon Dec 14 14:24:40 2026 +0530
+
+    Merge branch 'main' of https://github.com/darshanmbangre2002/Automation_tool
+
+[33mcommit c1782d2f3c4c564b32081c9f2899b7156138ed8b[m
+Author: MURTHY5514 <murthygovindraj123@gmail.com>
+Date:   Mon Dec 14 14:10:20 2026 +0530
+
+    first push to repo
+
+[33mcommit c72836d594890cda66caed2265f86964a85dc45a[m[33m ([m[1;31morigin/main[m[33m)[m
+Author: darshanmbangre2002 <darshanmbangre@gmail.com>
+Date:   Mon Dec 14 13:27:55 2026 +0530
+
+    Initial commit

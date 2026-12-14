@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoTestAI - AI-Powered Autonomous Test Platform</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- App Header -->
+        <header>
+            <div class="logo-section">
+                <h1>AutoTestAI</h1>
+                <p>AI-Powered Autonomous Test Automation Platform</p>
+            </div>
+            <div class="status-badge" id="app-status-badge">
+                <div class="status-dot" id="app-status-dot"></div>
+                <span id="app-status-text">Idle</span>
+            </div>
+        </header>
+
+        <!-- Dashboard Workspace Grid -->
+        <div class="dashboard-grid">
+            <!-- Left Panel: Configurations & Process Tracker -->
+            <div class="glass-card">
+                <h2>Test Target & Config</h2>
+                
+                <div class="form-group">
+                    <label for="target-url">Target Application URL</label>
+                    <input type="url" id="target-url" class="form-control" placeholder="https://example-crm.com" value="https://the-internet.herokuapp.com/login" required>
+                </div>
+
+                <div class="row">
+                    <div class="form-group">
+                        <label for="crawl-depth">Crawl Depth</label>
+                        <input type="number" id="crawl-depth" class="form-control" value="1" min="1" max="5">
+                    </div>
+                    <div class="form-group">
+                        <label for="max-pages">Max Pages</label>
+                        <input type="number" id="max-pages" class="form-control" value="3" min="1" max="50">
+                    </div>
+                </div>
+
+                <!-- Login Authentication Drawer Toggle -->
+                <div class="form-check">
+                    <input type="checkbox" id="enable-login">
+                    <label for="enable-login">Enable Session Login Crawling</label>
+                </div>
+
+                <!-- Hidden Login Drawer -->
+                <div id="login-drawer" class="d-none" style="margin-top: 1rem; padding: 1rem; background: rgba(255,255,255,0.02); border-radius: 8px; border: 1px solid var(--border-color);">
+                    <div class="form-group">
+                        <label for="login-url">Login URL</label>
+                        <input type="url" id="login-url" class="form-control" placeholder="https://example-crm.com/login">
+                    </div>
+                    <div class="row">
+                        <div class="form-group">
+                            <label for="login-username">Username</label>
+                            <input type="text" id="login-username" class="form-control" placeholder="admin">
+                        </div>
+                        <div class="form-group">
+                            <label for="login-password">Password</label>
+                            <input type="password" id="login-password" class="form-control" placeholder="secret">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI / LLM Configurations -->
+                <div style="margin-top: 1.5rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                    <h3>AI & Engine Settings</h3>
+                    <div class="form-group" style="margin-top: 0.8rem;">
+                        <label for="ai-provider">AI Engine Provider</label>
+                        <select id="ai-provider" class="form-control">
+                            <option value="rules">Standard Rule-Based Engine (Fast, No Key Required)</option>
+                            <option value="gemini">Google Gemini AI Engine</option>
+                            <option value="openai">OpenAI GPT Engine</option>
+                        </select>
+                    </div>
+                    <div class="form-group d-none" id="api-key-group">
+                        <label for="api-key" id="api-key-label">API Access Key</label>
+                        <input type="password" id="api-key" class="form-control" placeholder="Enter API Key">
+                    </div>
+                </div>
+
+                <!-- Run Command Trigger -->
+                <button id="run-btn" class="btn-primary">Start Autonomous Run</button>
+
+                <!-- Process Progress List Tracker -->
+                <div class="progress-list mt-2">
+                    <h3>Execution Tracker</h3>
+                    
+                    <div class="progress-item" id="prog-crawl">
+                        <div class="progress-icon">1</div>
+                        <div>
+                            <strong>Crawling Pages</strong>
+                            <p style="font-size: 0.75rem; color: var(--text-secondary);">Mapping domain hyperlinks...</p>
+                        </div>
+                    </div>
+
+                    <div class="progress-item" id="prog-elements">
+                        <div class="progress-icon">2</div>
+                        <div>
+                            <strong>Extracting Elements & XPaths</strong>
+                            <p style="font-size: 0.75rem; color: var(--text-secondary);">Analyzing page forms and DOM...</p>
+                        </div>
+                    </div>
+
+                    <div class="progress-item" id="prog-ai">
+                        <div class="progress-icon">3</div>
+                        <div>
+                            <strong>Generating AI Test Cases</strong>
+                            <p style="font-size: 0.75rem; color: var(--text-secondary);">Designing negative & safety flows...</p>
+                        </div>
+                    </div>
+
+                    <div class="progress-item" id="prog-codegen">
+                        <div class="progress-icon">4</div>
+                        <div>
+                            <strong>Compiling Playwright Code</strong>
+                            <p style="font-size: 0.75rem; color: var(--text-secondary);">Generating runner code files...</p>
+                        </div>
+                    </div>
+
+                    <div class="progress-item" id="prog-test">
+                        <div class="progress-icon">5</div>
+                        <div>
+                            <strong>Executing Pytest Test Runner</strong>
+                            <p style="font-size: 0.75rem; color: var(--text-secondary);">Running parallel browsers...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Output Explorer & Console Logs -->
+            <div class="glass-card">
+                <!-- Navigation Tabs -->
+                <div class="tab-navigation">
+                    <button class="tab-btn active" data-tab="tab-map">Page DOM Map</button>
+                    <button class="tab-btn" data-tab="tab-cases">AI Test Cases</button>
+                    <button class="tab-btn" data-tab="tab-code">Playwright Script</button>
+                    <button class="tab-btn" data-tab="tab-runs">Run Dashboard</button>
+                    <button class="tab-btn" data-tab="tab-reports">Reports & Downloads</button>
+                </div>
+
+                <!-- Tab 1: DOM Elements Map -->
+                <div class="tab-content active" id="tab-map">
+                    <div style="height: 380px; overflow-y: auto; padding: 1rem; border: 1px solid var(--border-color); border-radius: 8px; background: rgba(0,0,0,0.1);">
+                        <div id="tree-container">
+                            <p style="color: var(--text-secondary); text-align: center; margin-top: 150px;">Run analysis to populate crawled site DOM elements map.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 2: AI Generated Test Cases -->
+                <div class="tab-content" id="tab-cases">
+                    <div style="height: 380px; overflow-y: auto;">
+                        <div class="data-table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 10%">TC ID</th>
+                                        <th style="width: 25%">Test Name</th>
+                                        <th style="width: 40%">Description</th>
+                                        <th style="width: 25%">Actions Sequence</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="testcases-tbody">
+                                    <tr>
+                                        <td colspan="4" style="text-align: center; color: var(--text-secondary);">No test cases generated yet.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Playwright Generated Python Code -->
+                <div class="tab-content" id="tab-code">
+                    <pre class="code-block" id="code-preview"># Run the execution to review generated Python Playwright scripts.</pre>
+                </div>
+
+                <!-- Tab 4: Live Runs Results -->
+                <div class="tab-content" id="tab-runs">
+                    <div style="height: 380px; overflow-y: auto;">
+                        <div class="data-table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Scenario / Test Name</th>
+                                        <th>Status</th>
+                                        <th>Duration</th>
+                                        <th>Result Details / Screenshot</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="runs-tbody">
+                                    <tr>
+                                        <td colspan="5" style="text-align: center; color: var(--text-secondary);">Test execution outcomes will display here.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 5: Downloadable Reports -->
+                <div class="tab-content" id="tab-reports">
+                    <div class="downloads-panel">
+                        <a href="/download/excel" class="download-card" id="download-excel-link" style="pointer-events: none; opacity: 0.5;">
+                            <div class="download-icon">📊</div>
+                            <h3>Excel Worksheet</h3>
+                            <p>Download stylized openpyxl workbook with charts and fail links</p>
+                        </a>
+                        <a href="/download/pdf" class="download-card" id="download-pdf-link" style="pointer-events: none; opacity: 0.5;">
+                            <div class="download-icon">📕</div>
+                            <h3>PDF Execution Report</h3>
+                            <p>Download summary report with embedded error screenshots</p>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Live Stream Console Box -->
+                <div class="terminal-console" id="console-log">System Console initialized. Ready to execute scan...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script assets -->
+    <script src="/static/app.js"></script>
+</body>
+</html>

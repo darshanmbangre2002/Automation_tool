@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+playwright
+pytest
+pytest-xdist
+beautifulsoup4
+openpyxl
+fpdf2
+jinja2
+google-generativeai
+openai
+requests
