@@ -477,6 +477,7 @@ class PipelineExecutor:
             session.execute(delete(TestCase).where(TestCase.run_id == run_id))
             for tc in test_cases:
                 status = "skipped" if tc.get("skip_reason") else "draft"
+                ir_payload = tc.get("ir") if isinstance(tc.get("ir"), dict) else tc
                 session.add(
                     TestCase(
                         project_id=inputs["project_id"],
@@ -484,7 +485,7 @@ class PipelineExecutor:
                         tc_code=str(tc.get("id", "TC000"))[:32],
                         name=str(tc.get("name", ""))[:255],
                         description=str(tc.get("description", "")),
-                        ir_json=tc,
+                        ir_json=ir_payload,
                         status=status,
                         version=1,
                         source=inputs["ai_provider"],
