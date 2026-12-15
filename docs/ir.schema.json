@@ -1,0 +1,331 @@
+{
+  "$defs": {
+    "ElementFingerprint": {
+      "description": "Lightweight structural fingerprint used for locator self-healing.",
+      "properties": {
+        "tag": {
+          "title": "Tag",
+          "type": "string"
+        },
+        "role": {
+          "default": "",
+          "title": "Role",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "title": "Label",
+          "type": "string"
+        },
+        "neighbor_text": {
+          "default": "",
+          "title": "Neighbor Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tag"
+      ],
+      "title": "ElementFingerprint",
+      "type": "object"
+    },
+    "ExpectedResult": {
+      "description": "An explicit assertion oracle for verifying test outcomes.",
+      "properties": {
+        "oracle": {
+          "enum": [
+            "url_contains",
+            "url_not_contains",
+            "element_visible",
+            "element_hidden",
+            "inline_validation",
+            "no_5xx",
+            "no_console_errors",
+            "no_js_dialog",
+            "no_sql_error",
+            "no_xss_reflection",
+            "http_status"
+          ],
+          "title": "Oracle",
+          "type": "string"
+        },
+        "parameters": {
+          "additionalProperties": true,
+          "title": "Parameters",
+          "type": "object"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "oracle"
+      ],
+      "title": "ExpectedResult",
+      "type": "object"
+    },
+    "IRStep": {
+      "description": "A single user action within a TestCaseIR.",
+      "properties": {
+        "action": {
+          "enum": [
+            "navigate",
+            "fill",
+            "click",
+            "check",
+            "uncheck",
+            "select",
+            "press",
+            "hover"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TargetLocator"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "",
+          "title": "Target"
+        },
+        "data": {
+          "default": "",
+          "title": "Data",
+          "type": "string"
+        },
+        "intent": {
+          "default": "",
+          "title": "Intent",
+          "type": "string"
+        },
+        "is_destructive": {
+          "default": false,
+          "title": "Is Destructive",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "title": "IRStep",
+      "type": "object"
+    },
+    "LocatorCandidate": {
+      "description": "A single ranked locator strategy for locating an element.",
+      "properties": {
+        "strategy": {
+          "title": "Strategy",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        },
+        "rank": {
+          "minimum": 1,
+          "title": "Rank",
+          "type": "integer"
+        },
+        "is_fragile": {
+          "default": false,
+          "title": "Is Fragile",
+          "type": "boolean"
+        },
+        "unique_count": {
+          "default": 1,
+          "minimum": 0,
+          "title": "Unique Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "strategy",
+        "value",
+        "rank"
+      ],
+      "title": "LocatorCandidate",
+      "type": "object"
+    },
+    "TargetLocator": {
+      "description": "Primary locator plus ranked fallback candidates and element fingerprint.",
+      "properties": {
+        "primary": {
+          "title": "Primary",
+          "type": "string"
+        },
+        "strategy": {
+          "default": "xpath",
+          "title": "Strategy",
+          "type": "string"
+        },
+        "candidates": {
+          "items": {
+            "$ref": "#/$defs/LocatorCandidate"
+          },
+          "title": "Candidates",
+          "type": "array"
+        },
+        "fingerprint": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ElementFingerprint"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "primary"
+      ],
+      "title": "TargetLocator",
+      "type": "object"
+    },
+    "TestCaseIR": {
+      "description": "Canonical versioned Intermediate Representation of a test case.",
+      "properties": {
+        "ir_version": {
+          "default": "1.0",
+          "title": "Ir Version",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "page_url": {
+          "default": "",
+          "title": "Page Url",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "preconditions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Preconditions",
+          "type": "array"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/IRStep"
+          },
+          "title": "Steps",
+          "type": "array"
+        },
+        "expected_results": {
+          "items": {
+            "$ref": "#/$defs/ExpectedResult"
+          },
+          "title": "Expected Results",
+          "type": "array"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "priority": {
+          "default": "medium",
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "title": "Priority",
+          "type": "string"
+        },
+        "source": {
+          "default": "rule",
+          "enum": [
+            "rule",
+            "ai",
+            "manual"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "status": {
+          "default": "draft",
+          "enum": [
+            "draft",
+            "approved",
+            "retired",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "skip_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Skip Reason"
+        },
+        "prompt_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prompt Version"
+        }
+      },
+      "required": [
+        "id",
+        "title"
+      ],
+      "title": "TestCaseIR",
+      "type": "object"
+    }
+  },
+  "description": "Top-level IR container for a generated test suite.",
+  "properties": {
+    "ir_version": {
+      "default": "1.0",
+      "title": "Ir Version",
+      "type": "string"
+    },
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/TestCaseIR"
+      },
+      "title": "Cases",
+      "type": "array"
+    }
+  },
+  "title": "TestSuiteIR",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

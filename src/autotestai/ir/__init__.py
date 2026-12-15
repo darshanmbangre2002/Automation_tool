@@ -1,1 +1,41 @@
-"""Canonical Test IR v1 schema and validation package."""
+"""Canonical Test IR v1 models, JSON Schema export, and page-map validator."""
+
+from autotestai.ir.schema import (
+    IR_VERSION,
+    CaseSource,
+    CaseStatus,
+    ElementFingerprint,
+    ExpectedResult,
+    IRStep,
+    IRValidationError,
+    LocatorCandidate,
+    OracleType,
+    Priority,
+    StepAction,
+    TargetLocator,
+    TestCaseIR,
+    TestSuiteIR,
+    export_ir_schema,
+    validate_case_against_page_map,
+    validate_suite_against_page_map,
+)
+
+__all__ = [
+    "IR_VERSION",
+    "CaseSource",
+    "CaseStatus",
+    "ElementFingerprint",
+    "ExpectedResult",
+    "IRStep",
+    "IRValidationError",
+    "LocatorCandidate",
+    "OracleType",
+    "Priority",
+    "StepAction",
+    "TargetLocator",
+    "TestCaseIR",
+    "TestSuiteIR",
+    "export_ir_schema",
+    "validate_case_against_page_map",
+    "validate_suite_against_page_map",
+]
