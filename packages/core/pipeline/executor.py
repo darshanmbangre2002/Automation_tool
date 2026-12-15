@@ -382,6 +382,8 @@ class PipelineExecutor:
             max_pages=inputs["max_pages"],
             login_info=inputs.get("login_info"),
             storage_state_path=run_paths.storage_state_path,
+            screenshots_dir=run_paths.screenshots_dir,
+            safe_mode=inputs["safe_mode"],
         )
         urls = asyncio.run(mapper.crawl())
         if run_paths.storage_state_path.exists():
@@ -426,8 +428,13 @@ class PipelineExecutor:
                     url=str(pdata.get("url", url)),
                     requested_url=str(pdata.get("requested_url", url)),
                     title=str(pdata.get("page_name", ""))[:500],
-                    depth=0,
-                    metadata_json={},
+                    depth=int(pdata.get("depth", 0)),
+                    http_status=pdata.get("http_status"),
+                    metadata_json={
+                        "dom_signature": pdata.get("dom_signature", ""),
+                        "aria_snapshot": pdata.get("aria_snapshot", ""),
+                        "screenshot": pdata.get("screenshot"),
+                    },
                 )
                 session.add(page_row)
                 session.flush()

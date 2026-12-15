@@ -8,6 +8,7 @@ from urllib.parse import urlparse
 from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import async_playwright
 
+from autotestai.crawler import normalize_url
 from crawler.dom_extractor import DOMExtractor
 
 logger = logging.getLogger("PageAnalyzer")
@@ -32,7 +33,11 @@ class PageAnalyzer:
 
     async def analyze(self) -> dict[str, dict[str, Any]]:
         """Extract element schemas for URLs not already cached during crawl."""
-        missing_urls = [url for url in self.urls if url not in self.page_map]
+        missing_urls = [
+            url
+            for url in self.urls
+            if url not in self.page_map and normalize_url(url) not in self.page_map
+        ]
         if not missing_urls and self.page_map:
             logger.info("Using precomputed page map cached during crawler BFS phase.")
             return self.page_map
