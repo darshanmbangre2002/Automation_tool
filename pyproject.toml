@@ -12,11 +12,34 @@ requires-python = ">=3.11"
 [project.scripts]
 autotestai = "packages.core.cli:main"
 
-[tool.setuptools.packages.find]
-include = ["packages*", "apps*", "workers*", "config*", "crawler*", "ai_engine*", "automation*", "reports*"]
+[tool.setuptools]
+package-dir = {"autotestai" = "src/autotestai"}
+packages = [
+    "autotestai",
+    "autotestai.crawler",
+    "autotestai.locators",
+    "autotestai.ir",
+    "autotestai.design",
+    "autotestai.codegen",
+    "autotestai.runner",
+    "autotestai.reporting",
+    "packages",
+    "packages.core",
+    "packages.core.db",
+    "packages.core.pipeline",
+    "packages.core.queue",
+    "apps",
+    "apps.api",
+    "config",
+    "crawler",
+    "ai_engine",
+    "automation",
+    "reports",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src", "."]
 norecursedirs = ["output", ".venv", ".git", "__pycache__"]
 markers = [
     "db: tests requiring a running MySQL/MariaDB autotestai_test database",
@@ -37,6 +60,7 @@ ignore = ["E501"]
 
 [tool.mypy]
 python_version = "3.11"
+mypy_path = "src"
 warn_return_any = true
 warn_unused_configs = true
 ignore_missing_imports = true

@@ -1,0 +1,1 @@
+"""Execution reporting adapters package."""

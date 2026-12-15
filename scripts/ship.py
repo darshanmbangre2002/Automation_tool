@@ -195,17 +195,20 @@ def run_quality_gates(repo_root: Path) -> None:
         if proc.returncode != 0:
             fail("ruff check failed. Fix lint issues before shipping.")
 
-    # 2. mypy on packages/core (when present)
+    # 2. mypy on packages/core and src/autotestai (when present)
     if is_mypy_configured(repo_root):
         mypy_cmd = find_python_tool("mypy")
         if mypy_cmd is None:
             fail("mypy is configured for packages/core, but 'mypy' is not installed.")
-        print("[GATE] Running mypy packages/core")
+        mypy_targets = ["packages/core"]
+        if (repo_root / "src" / "autotestai").is_dir():
+            mypy_targets.append("src/autotestai")
+        print(f"[GATE] Running mypy {' '.join(mypy_targets)}")
         proc = run_cmd(
-            [*mypy_cmd, "packages/core"], cwd=repo_root, capture=False, check=False
+            [*mypy_cmd, *mypy_targets], cwd=repo_root, capture=False, check=False
         )
         if proc.returncode != 0:
-            fail("mypy failed on packages/core.")
+            fail("mypy failed.")
 
     # 3. pytest
     pytest_cmd = find_python_tool("pytest")
@@ -371,3 +374,4 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+    
