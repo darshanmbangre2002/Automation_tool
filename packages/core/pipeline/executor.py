@@ -432,6 +432,9 @@ class PipelineExecutor:
                 session.add(page_row)
                 session.flush()
                 for el in pdata.get("elements", []):
+                    locators = el.get("locators") or [
+                        {"strategy": "xpath", "value": el.get("xpath", ""), "rank": 8}
+                    ]
                     session.add(
                         Element(
                             page_id=page_row.id,
@@ -439,15 +442,15 @@ class PipelineExecutor:
                             tag_name=str(el.get("tagName", ""))[:64],
                             element_type=str(el.get("type", ""))[:64],
                             label_text=str(el.get("labelText", ""))[:500],
-                            primary_xpath=str(el.get("xpath", "")),
-                            locators_json=[
-                                {"strategy": "xpath", "value": el.get("xpath", "")}
-                            ],
+                            primary_xpath=str(el.get("primary") or el.get("xpath", "")),
+                            locators_json=locators,
                             attributes_json={
                                 "id": el.get("id", ""),
                                 "name": el.get("name", ""),
+                                "role": el.get("role", ""),
                                 "placeholder": el.get("placeholder", ""),
                                 "ariaLabel": el.get("ariaLabel", ""),
+                                "fingerprint": el.get("fingerprint", {}),
                             },
                             required=bool(el.get("required", False)),
                         )

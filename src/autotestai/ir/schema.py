@@ -94,6 +94,7 @@ class ExpectedResult(BaseModel):
 class TestCaseIR(BaseModel):
     """Canonical versioned Intermediate Representation of a test case."""
 
+    __test__ = False
     ir_version: str = Field(default=IR_VERSION)
     id: str = Field(min_length=1)
     title: str = Field(min_length=1)
@@ -113,6 +114,7 @@ class TestCaseIR(BaseModel):
 class TestSuiteIR(BaseModel):
     """Top-level IR container for a generated test suite."""
 
+    __test__ = False
     ir_version: str = Field(default=IR_VERSION)
     cases: list[TestCaseIR] = Field(default_factory=list)
 
