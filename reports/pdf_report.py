@@ -151,7 +151,7 @@ class PDFReportGenerator:
             if status == "Pass":
                 pdf.set_text_color(46, 139, 87) # green
                 pdf.set_font("Helvetica", "B", 9)
-            elif status == "Skipped":
+            elif status in ("Skipped", "Flaky"):
                 pdf.set_text_color(180, 120, 20) # amber
                 pdf.set_font("Helvetica", "B", 9)
             else:

@@ -185,7 +185,7 @@ class ExcelReportGenerator:
             cell_status.border = thin_border
             if r["status"] == "Pass":
                 cell_status.fill = pass_fill
-            elif r["status"] == "Skipped":
+            elif r["status"] in ("Skipped", "Flaky"):
                 cell_status.fill = PatternFill(
                     start_color="FCF3CF", end_color="FCF3CF", fill_type="solid"
                 )

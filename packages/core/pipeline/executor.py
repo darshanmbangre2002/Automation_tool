@@ -545,6 +545,7 @@ class PipelineExecutor:
         runner = TestRunner(
             test_file_path=test_file_path,
             parallel=parallel,
+            workers=str(inputs.get("config_json", {}).get("workers", "auto")),
             run_id=run_id,
             reports_dir=run_paths.reports_dir,
             screenshots_dir=run_paths.screenshots_dir,
@@ -565,8 +566,8 @@ class PipelineExecutor:
                     duration_val = float(duration_raw)
                 except ValueError:
                     duration_val = 0.0
-                evidence: dict[str, Any] = {}
-                if r.get("screenshot"):
+                evidence: dict[str, Any] = dict(r.get("evidence") or {})
+                if r.get("screenshot") and not evidence.get("screenshot"):
                     evidence["screenshot"] = r["screenshot"]
                 session.add(
                     Result(
@@ -598,6 +599,16 @@ class PipelineExecutor:
                                 relative_key=f"{prefix}/{item.name}",
                                 source_path=item,
                             )
+            if runner.results_json_path.exists():
+                self._record_artifact(
+                    session,
+                    run_id=run_id,
+                    stage_name="execute",
+                    kind="report",
+                    relative_key="results.json",
+                    source_path=runner.results_json_path,
+                    content_type="application/json",
+                )
             if runner.xml_report_path.exists():
                 self._record_artifact(
                     session,
