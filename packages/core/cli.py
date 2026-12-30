@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import signal
-import sys
 import threading
 from pathlib import Path
 from typing import Any
@@ -130,43 +129,15 @@ def run_worker(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="autotestai", description="AutoTestAI CLI")
-    subparsers = parser.add_subparsers(dest="command", required=True)
+    from autotestai.cli import build_parser as _build_unified_parser
 
-    doctor_parser = subparsers.add_parser(
-        "doctor", help="Check database connectivity, version, JSON support, and config."
-    )
-    doctor_parser.add_argument(
-        "--env-file", type=Path, default=None, help="Optional path to .env file."
-    )
-
-    worker_parser = subparsers.add_parser(
-        "worker", help="Run a database-backed pipeline worker."
-    )
-    worker_parser.add_argument(
-        "--env-file", type=Path, default=None, help="Optional path to .env file."
-    )
-    worker_parser.add_argument(
-        "--once", action="store_true", help="Process at most one job and exit."
-    )
-    worker_parser.add_argument(
-        "--worker-id", type=str, default=None, help="Explicit worker identifier."
-    )
-    return parser
+    return _build_unified_parser()
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = build_parser()
-    args = parser.parse_args(argv if argv is not None else sys.argv[1:])
-    if args.command == "doctor":
-        return run_doctor(env_file=args.env_file)
-    if args.command == "worker":
-        return run_worker(
-            env_file=args.env_file,
-            once=bool(args.once),
-            worker_id=args.worker_id,
-        )
-    return 1
+    from autotestai.cli import main as _unified_main
+
+    return _unified_main(argv)
 
 
 if __name__ == "__main__":

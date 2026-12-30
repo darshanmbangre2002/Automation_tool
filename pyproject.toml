@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 
 [project.scripts]
-autotestai = "packages.core.cli:main"
+autotestai = "autotestai.cli:main"
 
 [tool.setuptools]
 package-dir = {"autotestai" = "src/autotestai"}
