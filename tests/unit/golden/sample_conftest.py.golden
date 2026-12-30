@@ -1,0 +1,212 @@
+# Automatically generated pytest fixtures and failure evidence hooks
+from __future__ import annotations
+
+import json
+import os
+import re
+from pathlib import Path
+from typing import Any, Iterator
+
+import pytest
+from playwright.sync_api import Browser, BrowserContext, Page, sync_playwright
+
+DEFAULT_RUN_ID = 'run_golden'
+SCREENSHOTS_DIR = Path('<SCREENSHOTS_DIR>')
+TRACES_DIR = Path('<TRACES_DIR>')
+VIDEOS_DIR = Path('<VIDEOS_DIR>')
+_STORAGE_STATE_RAW = '<STORAGE_STATE>'
+STORAGE_STATE_PATH = Path(_STORAGE_STATE_RAW) if _STORAGE_STATE_RAW else None
+
+
+def _extract_tc_id(node_name: str) -> str:
+    match = re.search(r"(TC[A-Za-z0-9]+)", node_name)
+    if match:
+        return match.group(1)
+    safe_name = re.sub(r"[^a-zA-Z0-9_-]+", "_", node_name).strip("_")
+    return safe_name or "TC000"
+
+
+@pytest.fixture(scope="session")
+def browser() -> Iterator[Browser]:
+    with sync_playwright() as p:
+        launched = p.chromium.launch(headless=True)
+        try:
+            yield launched
+        finally:
+            launched.close()
+
+
+@pytest.fixture()
+def context(browser: Browser, request: pytest.FixtureRequest) -> Iterator[BrowserContext]:
+    VIDEOS_DIR.mkdir(parents=True, exist_ok=True)
+    context_kwargs: dict[str, Any] = {
+        "viewport": {"width": 1280, "height": 720},
+        "ignore_https_errors": True,
+        "record_video_dir": str(VIDEOS_DIR),
+        "record_video_size": {"width": 1280, "height": 720},
+    }
+    if STORAGE_STATE_PATH is not None and STORAGE_STATE_PATH.exists():
+        context_kwargs["storage_state"] = str(STORAGE_STATE_PATH)
+    ctx = browser.new_context(**context_kwargs)
+    ctx.tracing.start(screenshots=True, snapshots=True, sources=True)
+    setattr(request.node, "_autotestai_trace_stopped", False)
+    try:
+        yield ctx
+    finally:
+        pages_snapshot = list(ctx.pages)
+        raw_videos: list[Path] = list(getattr(request.node, "_autotestai_video_paths", []))
+        for pg in pages_snapshot:
+            try:
+                vid = pg.video
+                if vid is not None:
+                    vpath = Path(vid.path())
+                    if vpath not in raw_videos:
+                        raw_videos.append(vpath)
+            except Exception:
+                pass
+
+        if not getattr(request.node, "_autotestai_trace_stopped", False):
+            try:
+                ctx.tracing.stop()
+            except Exception:
+                pass
+        ctx.close()
+
+        rep_call = getattr(request.node, "rep_call", None)
+        failed = bool(rep_call is not None and getattr(rep_call, "failed", False))
+        run_id = os.environ.get("AUTOTESTAI_RUN_ID", DEFAULT_RUN_ID)
+        tc_id = _extract_tc_id(request.node.name)
+        prefix = f"{run_id}_{tc_id}"
+
+        for idx, raw_vid in enumerate(raw_videos):
+            if not raw_vid.exists():
+                continue
+            if failed and idx == 0:
+                target_vid = VIDEOS_DIR / f"{prefix}.webm"
+                if target_vid.exists():
+                    target_vid.unlink(missing_ok=True)
+                try:
+                    raw_vid.replace(target_vid)
+                except Exception:
+                    pass
+            else:
+                try:
+                    raw_vid.unlink(missing_ok=True)
+                except Exception:
+                    pass
+
+
+@pytest.fixture()
+def page(context: BrowserContext, request: pytest.FixtureRequest) -> Iterator[Page]:
+    pg = context.new_page()
+    try:
+        vid = pg.video
+        if vid is not None:
+            vpaths = list(getattr(request.node, "_autotestai_video_paths", []))
+            vpaths.append(Path(vid.path()))
+            setattr(request.node, "_autotestai_video_paths", vpaths)
+    except Exception:
+        pass
+    server_errors: list[str] = []
+    console_errors: list[str] = []
+    console_logs: list[dict[str, str]] = []
+    network_logs: list[dict[str, Any]] = []
+    dialogs: list[str] = []
+
+    setattr(pg, "_autotestai_server_errors", server_errors)
+    setattr(pg, "_autotestai_console_errors", console_errors)
+    setattr(pg, "_autotestai_console_logs", console_logs)
+    setattr(pg, "_autotestai_network_logs", network_logs)
+    setattr(pg, "_autotestai_dialogs", dialogs)
+
+    def _on_response(response: Any) -> None:
+        status = int(getattr(response, "status", 0))
+        url = str(getattr(response, "url", ""))
+        method = str(getattr(response.request, "method", "GET"))
+        network_logs.append({"method": method, "url": url, "status": status})
+        if status >= 500:
+            server_errors.append(f"{status} {url}")
+
+    def _on_console(msg: Any) -> None:
+        msg_type = str(getattr(msg, "type", "log"))
+        msg_text = str(getattr(msg, "text", ""))
+        console_logs.append({"type": msg_type, "text": msg_text})
+        if msg_type == "error":
+            console_errors.append(msg_text)
+
+    def _on_pageerror(err: Any) -> None:
+        err_str = str(err)
+        console_logs.append({"type": "pageerror", "text": err_str})
+        console_errors.append(err_str)
+
+    def _on_dialog(dialog: Any) -> None:
+        dialogs.append(str(getattr(dialog, "message", "")))
+        try:
+            dialog.dismiss()
+        except Exception:
+            pass
+
+    pg.on("response", _on_response)
+    pg.on("console", _on_console)
+    pg.on("pageerror", _on_pageerror)
+    pg.on("dialog", _on_dialog)
+    try:
+        yield pg
+    finally:
+        if not pg.is_closed():
+            pg.close()
+
+
+@pytest.hookimpl(hookwrapper=True, tryfirst=True)
+def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[object]):
+    outcome = yield
+    rep = outcome.get_result()
+    setattr(item, f"rep_{rep.when}", rep)
+
+    if rep.when != "call" or not rep.failed:
+        return
+
+    run_id = os.environ.get("AUTOTESTAI_RUN_ID", DEFAULT_RUN_ID)
+    tc_id = _extract_tc_id(item.name)
+    prefix = f"{run_id}_{tc_id}"
+
+    SCREENSHOTS_DIR.mkdir(parents=True, exist_ok=True)
+    TRACES_DIR.mkdir(parents=True, exist_ok=True)
+
+    funcargs = getattr(item, "funcargs", {})
+    pg = funcargs.get("page")
+    if pg is not None and not pg.is_closed():
+        try:
+            pg.screenshot(path=str(SCREENSHOTS_DIR / f"{prefix}.png"))
+        except Exception:
+            pass
+
+        try:
+            console_logs = getattr(pg, "_autotestai_console_logs", [])
+            (TRACES_DIR / f"{prefix}_console.json").write_text(
+                json.dumps(console_logs, indent=2), encoding="utf-8"
+            )
+            network_logs = getattr(pg, "_autotestai_network_logs", [])
+            (TRACES_DIR / f"{prefix}_network.json").write_text(
+                json.dumps(network_logs, indent=2), encoding="utf-8"
+            )
+        except Exception:
+            pass
+
+    error_text = getattr(rep, "longreprtext", "") or str(
+        call.excinfo.value if call.excinfo else "Test failed"
+    )
+    try:
+        (SCREENSHOTS_DIR / f"{prefix}_error.txt").write_text(
+            error_text, encoding="utf-8"
+        )
+    except Exception:
+        pass
+
+    ctx = funcargs.get("context")
+    if ctx is not None and not getattr(item, "_autotestai_trace_stopped", False):
+        try:
+            ctx.tracing.stop(path=str(TRACES_DIR / f"{prefix}_trace.zip"))
+            setattr(item, "_autotestai_trace_stopped", True)
+        except Exception:
+            pass

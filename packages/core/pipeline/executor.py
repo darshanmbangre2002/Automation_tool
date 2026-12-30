@@ -508,6 +508,7 @@ class PipelineExecutor:
             output_dir=run_paths.tests_dir,
             screenshots_dir=run_paths.screenshots_dir,
             traces_dir=run_paths.traces_dir,
+            videos_dir=run_paths.videos_dir,
             storage_state_path=storage_state,
             safe_mode=inputs["safe_mode"],
         )
