@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<p>Practice storefront &amp; portal ({{ "Clean Mode" if clean else "Buggy Benchmark Mode" }}).</p>
+<ul>
+  <li><a href="/login">Sign In Portal</a></li>
+  <li><a href="/register">User Registration</a></li>
+  <li><a href="/search">Catalog Search</a></li>
+  <li><a href="/orders">Place Order</a></li>
+  <li><a href="/login-redirect">Post-Login Redirect</a></li>
+  <li><a href="/health-status">Health Status</a></li>
+</ul>
+{% endblock %}

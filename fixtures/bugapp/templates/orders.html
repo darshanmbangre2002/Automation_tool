@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+{% if message %}
+<div class="notice">{{ message }}</div>
+{% endif %}
+<form method="post" action="/orders" novalidate>
+  <div class="form-group">
+    <label for="item_sku">Item SKU</label>
+    <input id="item_sku" name="item_sku" type="text" required value="{{ values.get('item_sku', '') }}" />
+    {% if errors.get('item_sku') %}
+    <span class="error-message" role="alert">{{ errors['item_sku'] }}</span>
+    {% endif %}
+  </div>
+  <div class="form-group">
+    <label for="quantity">Quantity</label>
+    <input id="quantity" name="quantity" type="number" required value="{{ values.get('quantity', '') }}" />
+    {% if errors.get('quantity') %}
+    <span class="error-message" role="alert">{{ errors['quantity'] }}</span>
+    {% endif %}
+  </div>
+  <button id="order-submit" type="submit">Place Order</button>
+</form>
+{% endblock %}

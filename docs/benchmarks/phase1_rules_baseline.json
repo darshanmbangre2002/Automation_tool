@@ -1,0 +1,108 @@
+{
+  "timestamp": "2026-12-30T18:46:36.361941+00:00",
+  "provider": "rules",
+  "buggy_run": {
+    "run_id": "bench_buggy_20261230T184420Z",
+    "total_tests": 55,
+    "passed": 29,
+    "failed": 26,
+    "skipped": 0
+  },
+  "clean_run": {
+    "run_id": "bench_clean_20261230T184420Z",
+    "total_tests": 55,
+    "passed": 55,
+    "failed": 0,
+    "skipped": 0,
+    "false_failure_names": []
+  },
+  "recall": {
+    "detected": 10,
+    "total_seeded_bugs": 10,
+    "recall_percent": 100.0
+  },
+  "false_failures": 0,
+  "false_failure_percent": 0.0,
+  "bug_breakdown": [
+    {
+      "bug_id": "BUG-01",
+      "name": "Missing required validation",
+      "route": "/register",
+      "detected": true,
+      "matched_test_id": "TC73507319",
+      "matched_test_name": "empty_required_full_name_0"
+    },
+    {
+      "bug_id": "BUG-02",
+      "name": "No email-format validation",
+      "route": "/register",
+      "detected": true,
+      "matched_test_id": "TC30650366",
+      "matched_test_name": "invalid_email_email_1"
+    },
+    {
+      "bug_id": "BUG-03",
+      "name": "Reflected XSS in search",
+      "route": "/search",
+      "detected": true,
+      "matched_test_id": "TC37077871",
+      "matched_test_name": "security_xss_search__autotestai_bugapp"
+    },
+    {
+      "bug_id": "BUG-04",
+      "name": "HTTP 500 on an apostrophe",
+      "route": "/register",
+      "detected": true,
+      "matched_test_id": "TC05073329",
+      "matched_test_name": "special_chars_register__autotestai_bugapp"
+    },
+    {
+      "bug_id": "BUG-05",
+      "name": "Broken redirect after login",
+      "route": "/login-redirect",
+      "detected": true,
+      "matched_test_id": "TC89894299",
+      "matched_test_name": "verify_load_missing_redirect_target__autotestai_bugapp"
+    },
+    {
+      "bug_id": "BUG-06",
+      "name": "Wrong status code",
+      "route": "/health-status",
+      "detected": true,
+      "matched_test_id": "TC09452838",
+      "matched_test_name": "verify_load_system_status__autotestai_bugapp"
+    },
+    {
+      "bug_id": "BUG-07",
+      "name": "Negative quantity accepted",
+      "route": "/orders",
+      "detected": true,
+      "matched_test_id": "TC67660116",
+      "matched_test_name": "numeric_negative_quantity_1"
+    },
+    {
+      "bug_id": "BUG-08",
+      "name": "Password echoed in the URL",
+      "route": "/login",
+      "detected": true,
+      "matched_test_id": "TC61088132",
+      "matched_test_name": "happy_path_login_login__autotestai_bugapp"
+    },
+    {
+      "bug_id": "BUG-09",
+      "name": "SQL text leaked in an error message",
+      "route": "/search",
+      "detected": true,
+      "matched_test_id": "TC78055266",
+      "matched_test_name": "security_sqli_search__autotestai_bugapp"
+    },
+    {
+      "bug_id": "BUG-10",
+      "name": "No max length",
+      "route": "/register",
+      "detected": true,
+      "matched_test_id": "TC42843885",
+      "matched_test_name": "max_length_bio_max_50_chars_2"
+    }
+  ]
+}

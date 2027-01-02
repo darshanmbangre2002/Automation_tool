@@ -123,7 +123,10 @@ def page(context: BrowserContext, request: pytest.FixtureRequest) -> Iterator[Pa
         status = int(getattr(response, "status", 0))
         url = str(getattr(response, "url", ""))
         method = str(getattr(response.request, "method", "GET"))
-        network_logs.append({"method": method, "url": url, "status": status})
+        res_type = str(getattr(response.request, "resource_type", "other"))
+        network_logs.append(
+            {"method": method, "url": url, "status": status, "resource_type": res_type}
+        )
         if status >= 500:
             server_errors.append(f"{status} {url}")
 

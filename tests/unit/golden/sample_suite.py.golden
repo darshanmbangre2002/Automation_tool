@@ -32,7 +32,8 @@ def _assert_inline_validation(page: Page, target_xpath: str) -> None:
                 if (style.display === 'none' || style.visibility === 'hidden') return false;
                 return node.offsetWidth > 0 || node.offsetHeight > 0 || node.getClientRects().length > 0;
             };
-            const nativeInvalid = typeof el.checkValidity === 'function' && !el.checkValidity();
+            const nativeBlocked = !(el.form && el.form.noValidate);
+            const nativeInvalid = nativeBlocked && typeof el.checkValidity === 'function' && !el.checkValidity();
             const validationMsg = (el.validationMessage || '').trim();
             const ariaInvalid = el.getAttribute('aria-invalid') === 'true';
             const ids = [el.getAttribute('aria-errormessage'), el.getAttribute('aria-describedby')].filter(Boolean);
@@ -84,6 +85,16 @@ def _assert_no_xss_reflection(page: Page, payload: str) -> None:
         assert payload not in html, f"Unescaped XSS payload reflected in HTML: {payload}"
 
 
+def _assert_url_not_contains(page: Page, substring: str) -> None:
+    from urllib.parse import unquote
+
+    page.wait_for_load_state("networkidle", timeout=3000)
+    current = unquote(page.url)
+    assert substring not in current and substring not in page.url, (
+        f"Forbidden substring {substring!r} found in URL: {page.url}"
+    )
+
+
 def _assert_http_status(
     page: Page,
     *,
@@ -91,9 +102,14 @@ def _assert_http_status(
     forbidden: list[int] | None = None,
 ) -> None:
     logs = getattr(page, "_autotestai_network_logs", [])
-    statuses = [int(entry.get("status", 0)) for entry in logs]
+    relevant = [
+        entry
+        for entry in logs
+        if entry.get("resource_type") in ("document", "xhr", "fetch", None)
+    ] or logs
+    statuses = [int(entry.get("status", 0)) for entry in relevant]
     if forbidden:
-        bad = [entry for entry in logs if int(entry.get("status", 0)) in forbidden]
+        bad = [entry for entry in relevant if int(entry.get("status", 0)) in forbidden]
         assert not bad, f"Forbidden HTTP status observed: {bad}"
     if expected is not None and statuses:
         assert expected in statuses, f"Expected HTTP {expected}, observed statuses: {statuses}"

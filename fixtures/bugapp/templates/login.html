@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+{% if message %}
+<div class="notice">{{ message }}</div>
+{% endif %}
+<form method="{{ 'post' if clean else 'get' }}" action="/login" novalidate>
+  <input type="hidden" name="submitted" value="1" />
+  <div class="form-group">
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" required value="{{ username }}" />
+    {% if errors.get('username') %}
+    <span class="error-message" role="alert">{{ errors['username'] }}</span>
+    {% endif %}
+  </div>
+  <div class="form-group">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required />
+    {% if errors.get('password') %}
+    <span class="error-message" role="alert">{{ errors['password'] }}</span>
+    {% endif %}
+  </div>
+  <button id="login-submit" type="submit">Sign In</button>
+</form>
+{% endblock %}

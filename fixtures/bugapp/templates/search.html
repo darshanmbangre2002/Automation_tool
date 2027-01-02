@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<form method="get" action="/search" novalidate>
+  <input type="hidden" name="submitted" value="1" />
+  <div class="form-group">
+    <label for="search_q">Search Query</label>
+    <input id="search_q" name="q" type="search" required value="{{ q }}" />
+    {% if errors.get('q') %}
+    <span class="error-message" role="alert">{{ errors['q'] }}</span>
+    {% endif %}
+  </div>
+  <button id="search-submit" type="submit">Search</button>
+</form>
+{% if result_html %}
+<div class="notice">{{ result_html | safe }}</div>
+{% elif result_text %}
+<div class="notice">{{ result_text }}</div>
+{% endif %}
+{% endblock %}

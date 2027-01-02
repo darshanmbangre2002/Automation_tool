@@ -231,6 +231,11 @@ class RulesEngineV2:
                 load_oracles = [
                     ExpectedResult(oracle="no_5xx", description="No HTTP 5xx on load"),
                     ExpectedResult(
+                        oracle="http_status",
+                        parameters={"forbidden": [404, 500]},
+                        description="No HTTP 404/500 document errors on load",
+                    ),
+                    ExpectedResult(
                         oracle="no_console_errors",
                         description="No console errors on load",
                     ),
@@ -278,6 +283,11 @@ class RulesEngineV2:
                 )
             happy_oracles: list[ExpectedResult] = [
                 ExpectedResult(oracle="no_5xx", description="No HTTP 5xx responses"),
+                ExpectedResult(
+                    oracle="http_status",
+                    parameters={"forbidden": [404, 500]},
+                    description="No HTTP 404/500 error responses",
+                ),
                 ExpectedResult(
                     oracle="no_console_errors",
                     description="No browser console errors",
